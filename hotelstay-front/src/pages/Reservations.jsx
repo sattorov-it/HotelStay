@@ -32,7 +32,7 @@ export default function Reservations() {
   const [guestsCount, setGuestsCount] = useState(1);
 
   async function load() {
-    const res = await request("GET", "/v1/reservations/search?pageNumber=1&pageSize=100");
+    const res = await request("GET", "/v1/reservations/search?pageNumber=1&pageSize=50");
     if (res.ok) setReservations(res.data.items);
     else setMessage(res.message);
 
@@ -42,7 +42,7 @@ export default function Reservations() {
       if (roomsRes.data.length > 0) setRoomId(roomsRes.data[0].id);
     }
 
-    const guestsRes = await request("GET", "/v1/guests/search?pageNumber=1&pageSize=100");
+    const guestsRes = await request("GET", "/v1/guests/search?pageNumber=1&pageSize=50");
     if (guestsRes.ok) {
       setGuests(guestsRes.data.items);
       if (guestsRes.data.items.length > 0) setGuestId(guestsRes.data.items[0].id);

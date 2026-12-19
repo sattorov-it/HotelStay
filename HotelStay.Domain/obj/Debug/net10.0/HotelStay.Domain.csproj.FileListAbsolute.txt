@@ -9,3 +9,4 @@ C:\Users\Vali\Desktop\HotelStay\HotelStay.Domain\obj\Debug\net10.0\HotelStay.Dom
 C:\Users\Vali\Desktop\HotelStay\HotelStay.Domain\obj\Debug\net10.0\refint\HotelStay.Domain.dll
 C:\Users\Vali\Desktop\HotelStay\HotelStay.Domain\obj\Debug\net10.0\HotelStay.Domain.pdb
 C:\Users\Vali\Desktop\HotelStay\HotelStay.Domain\obj\Debug\net10.0\ref\HotelStay.Domain.dll
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Domain\obj\Debug\net10.0\HotelStay.Domain.sourcelink.json

@@ -11,7 +11,7 @@ export default function Guests() {
   const [passportNumber, setPassportNumber] = useState("");
 
   async function load() {
-    const res = await request("GET", "/v1/guests/search?pageNumber=1&pageSize=100");
+    const res = await request("GET", "/v1/guests/search?pageNumber=1&pageSize=50");
     if (res.ok) setGuests(res.data.items);
     else setMessage(res.message);
   }

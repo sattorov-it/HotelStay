@@ -13,3 +13,4 @@ C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\HotelSta
 C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\refint\HotelStay.Application.dll
 C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\HotelStay.Application.pdb
 C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\ref\HotelStay.Application.dll
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\HotelStay.Application.sourcelink.json

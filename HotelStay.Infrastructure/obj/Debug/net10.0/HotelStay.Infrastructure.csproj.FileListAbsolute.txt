@@ -15,3 +15,4 @@ C:\Users\Vali\Desktop\HotelStay\HotelStay.Infrastructure\obj\Debug\net10.0\Hotel
 C:\Users\Vali\Desktop\HotelStay\HotelStay.Infrastructure\obj\Debug\net10.0\refint\HotelStay.Infrastructure.dll
 C:\Users\Vali\Desktop\HotelStay\HotelStay.Infrastructure\obj\Debug\net10.0\HotelStay.Infrastructure.pdb
 C:\Users\Vali\Desktop\HotelStay\HotelStay.Infrastructure\obj\Debug\net10.0\ref\HotelStay.Infrastructure.dll
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Infrastructure\obj\Debug\net10.0\HotelStay.Infrastructure.sourcelink.json

@@ -148,3 +148,4 @@ C:\Users\Vali\Desktop\HotelStay\HotelStay.WebApi\obj\Debug\net10.0\refint\HotelS
 C:\Users\Vali\Desktop\HotelStay\HotelStay.WebApi\obj\Debug\net10.0\HotelStay.WebApi.pdb
 C:\Users\Vali\Desktop\HotelStay\HotelStay.WebApi\obj\Debug\net10.0\HotelStay.WebApi.genruntimeconfig.cache
 C:\Users\Vali\Desktop\HotelStay\HotelStay.WebApi\obj\Debug\net10.0\ref\HotelStay.WebApi.dll
+C:\Users\Vali\Desktop\HotelStay\HotelStay.WebApi\obj\Debug\net10.0\HotelStay.WebApi.sourcelink.json

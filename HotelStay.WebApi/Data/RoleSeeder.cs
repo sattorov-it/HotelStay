@@ -19,23 +19,32 @@ public static class RoleSeeder
                 await roleManager.CreateAsync(new IdentityRole(role));
         }
 
-        var email = config["Admin:Email"];
-        var password = config["Admin:Password"];
+        // По одному готовому пользователю на каждую роль (данные берутся из appsettings.json)
+        await CreateUserAsync(userManager, logger, config, "Admin", "Administrator", Roles.Admin);
+        await CreateUserAsync(userManager, logger, config, "Manager", "Manager", Roles.Manager);
+        await CreateUserAsync(userManager, logger, config, "Housekeeper", "Housekeeper", Roles.Housekeeper);
+    }
+
+    private static async Task CreateUserAsync(UserManager<AppUser> userManager, ILogger logger,
+        IConfiguration config, string section, string fullName, string role)
+    {
+        var email = config[$"{section}:Email"];
+        var password = config[$"{section}:Password"];
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
-            logger.LogWarning("Admin:Email / Admin:Password are not configured: the first administrator was not created.");
+            logger.LogWarning("{Section}:Email / {Section}:Password are not configured: the user was not created.", section);
             return;
         }
 
-        if (await userManager.FindByEmailAsync(email) is null)
-        {
-            var admin = new AppUser { UserName = email, Email = email, FullName = "Administrator" };
-            var result = await userManager.CreateAsync(admin, password);
-            if (result.Succeeded)
-                await userManager.AddToRoleAsync(admin, Roles.Admin);
-            else
-                logger.LogError("Failed to create the administrator: {Errors}",
-                    string.Join("; ", result.Errors.Select(e => e.Description)));
-        }
+        if (await userManager.FindByEmailAsync(email) is not null)
+            return;
+
+        var user = new AppUser { UserName = email, Email = email, FullName = fullName };
+        var result = await userManager.CreateAsync(user, password);
+        if (result.Succeeded)
+            await userManager.AddToRoleAsync(user, role);
+        else
+            logger.LogError("Failed to create the user {Email}: {Errors}",
+                email, string.Join("; ", result.Errors.Select(e => e.Description)));
     }
 }
