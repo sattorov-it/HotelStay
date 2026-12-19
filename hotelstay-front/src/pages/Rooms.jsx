@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
 
-export default function Rooms({ theme }) {
+export default function Rooms({ theme, role }) {
   const [rooms, setRooms] = useState([]);
   const [types, setTypes] = useState([]);
   const [message, setMessage] = useState("");
@@ -19,7 +19,7 @@ export default function Rooms({ theme }) {
     const typesRes = await request("GET", "/v1/rooms/types");
     if (typesRes.ok) {
       setTypes(typesRes.data);
-      if (typesRes.data.length > 0) setRoomTypeId(typesRes.data[0].id);
+      if (typesRes.data.length > 0 && roomTypeId === "") setRoomTypeId(typesRes.data[0].id);
     }
   }
 
@@ -41,6 +41,27 @@ export default function Rooms({ theme }) {
     } else {
       setMessage(res.message);
     }
+  }
+
+  // включить или отключить номер
+  async function toggleActive(r) {
+    setMessage("");
+    const res = await request("PUT", "/v1/rooms/" + r.id, {
+      roomTypeId: r.roomTypeId,
+      floor: r.floor,
+      isActive: !r.isActive,
+    });
+    if (res.ok) load();
+    else setMessage(res.message);
+  }
+
+  // удаление номера без броней (только Admin)
+  async function removeRoom(id) {
+    if (!window.confirm("Удалить номер?")) return;
+    setMessage("");
+    const res = await request("DELETE", "/v1/rooms/" + id);
+    if (res.ok) load();
+    else setMessage(res.message);
   }
 
   // для темы "Башня": этажи сверху вниз
@@ -138,6 +159,8 @@ export default function Rooms({ theme }) {
               {!r.isActive && <span className="pill gray">Не активен</span>}
               {r.isActive && !r.needsCleaning && <span className="pill ok">Готов</span>}
             </div>
+            <button onClick={() => toggleActive(r)}>{r.isActive ? "Отключить" : "Включить"}</button>
+            {role === "Admin" && <button onClick={() => removeRoom(r.id)}>Удалить</button>}
           </div>
         ))}
       </div>
