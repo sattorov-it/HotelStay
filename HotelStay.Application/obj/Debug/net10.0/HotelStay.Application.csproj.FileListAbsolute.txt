@@ -1,0 +1,15 @@
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\bin\Debug\net10.0\HotelStay.Application.deps.json
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\bin\Debug\net10.0\HotelStay.Application.dll
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\bin\Debug\net10.0\HotelStay.Application.pdb
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\bin\Debug\net10.0\HotelStay.Domain.dll
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\bin\Debug\net10.0\HotelStay.Domain.pdb
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\HotelStay.Application.csproj.AssemblyReference.cache
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\HotelStay.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\HotelStay.Application.AssemblyInfoInputs.cache
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\HotelStay.Application.AssemblyInfo.cs
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\HotelStay.Application.csproj.CoreCompileInputs.cache
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\HotelSta.ABE64109.Up2Date
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\HotelStay.Application.dll
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\refint\HotelStay.Application.dll
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\HotelStay.Application.pdb
+C:\Users\Vali\Desktop\HotelStay\HotelStay.Application\obj\Debug\net10.0\ref\HotelStay.Application.dll

@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "dgSpecHash": "9NUTedavXJw=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\Vali\\Desktop\\HotelStay\\HotelStay.Application\\HotelStay.Application.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.caching.abstractions\\10.0.16\\microsoft.extensions.caching.abstractions.10.0.16.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.caching.memory\\10.0.16\\microsoft.extensions.caching.memory.10.0.16.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.dependencyinjection.abstractions\\10.0.16\\microsoft.extensions.dependencyinjection.abstractions.10.0.16.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.logging.abstractions\\10.0.16\\microsoft.extensions.logging.abstractions.10.0.16.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.options\\10.0.16\\microsoft.extensions.options.10.0.16.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.primitives\\10.0.16\\microsoft.extensions.primitives.10.0.16.nupkg.sha512"
+  ],
+  "logs": []
+}
