@@ -1,9 +1,12 @@
 import { useState, useEffect } from "react";
-import { getToken, setToken } from "./api";
+import { getToken, setToken, getRole } from "./api";
 import Login from "./pages/Login.jsx";
 import Rooms from "./pages/Rooms.jsx";
 import Guests from "./pages/Guests.jsx";
 import Reservations from "./pages/Reservations.jsx";
+import Cleaning from "./pages/Cleaning.jsx";
+import Services from "./pages/Services.jsx";
+import Reports from "./pages/Reports.jsx";
 
 const themes = [
   ["classic", "Классика"],
@@ -20,7 +23,8 @@ const themes = [
 
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(!!getToken());
-  const [page, setPage] = useState("rooms");
+  const role = getRole();
+  const [page, setPage] = useState(role === "Housekeeper" ? "cleaning" : "rooms");
   const [theme, setTheme] = useState(localStorage.getItem("theme") || "classic");
 
   // тема хранится в атрибуте data-theme на <html>
@@ -47,7 +51,7 @@ export default function App() {
   if (!loggedIn) {
     return (
       <>
-        <Login onLogin={() => setLoggedIn(true)} />
+        <Login onLogin={() => { setPage(getRole() === "Housekeeper" ? "cleaning" : "rooms"); setLoggedIn(true); }} />
         {picker}
       </>
     );
@@ -63,15 +67,29 @@ export default function App() {
         </div>
 
         <nav>
-          <button className={page === "rooms" ? "active" : ""} onClick={() => setPage("rooms")}>
-            Номера
-          </button>
-          <button className={page === "guests" ? "active" : ""} onClick={() => setPage("guests")}>
-            Гости
-          </button>
-          <button className={page === "reservations" ? "active" : ""} onClick={() => setPage("reservations")}>
-            Брони
-          </button>
+          {role === "Housekeeper" ? (
+            <button className={page === "cleaning" ? "active" : ""} onClick={() => setPage("cleaning")}>
+              Уборка
+            </button>
+          ) : (
+            <>
+              <button className={page === "rooms" ? "active" : ""} onClick={() => setPage("rooms")}>
+                Номера
+              </button>
+              <button className={page === "guests" ? "active" : ""} onClick={() => setPage("guests")}>
+                Гости
+              </button>
+              <button className={page === "reservations" ? "active" : ""} onClick={() => setPage("reservations")}>
+                Брони
+              </button>
+              <button className={page === "services" ? "active" : ""} onClick={() => setPage("services")}>
+                Услуги
+              </button>
+              <button className={page === "reports" ? "active" : ""} onClick={() => setPage("reports")}>
+                Отчёты
+              </button>
+            </>
+          )}
         </nav>
 
         <button className="logout" onClick={logout}>Выйти</button>
@@ -81,6 +99,9 @@ export default function App() {
         {page === "rooms" && <Rooms theme={theme} />}
         {page === "guests" && <Guests />}
         {page === "reservations" && <Reservations />}
+        {page === "cleaning" && <Cleaning />}
+        {page === "services" && <Services />}
+        {page === "reports" && <Reports role={role} />}
       </main>
     </div>
     {picker}

@@ -36,8 +36,19 @@ public static class RoleSeeder
             return;
         }
 
-        if (await userManager.FindByEmailAsync(email) is not null)
+        var existing = await userManager.FindByEmailAsync(email);
+        if (existing is not null)
+        {
+            // пользователь уже есть: только проверяем, что у него нужная роль
+            if (!await userManager.IsInRoleAsync(existing, role))
+            {
+                var oldRoles = await userManager.GetRolesAsync(existing);
+                if (oldRoles.Count > 0)
+                    await userManager.RemoveFromRolesAsync(existing, oldRoles);
+                await userManager.AddToRoleAsync(existing, role);
+            }
             return;
+        }
 
         var user = new AppUser { UserName = email, Email = email, FullName = fullName };
         var result = await userManager.CreateAsync(user, password);

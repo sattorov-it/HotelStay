@@ -38,14 +38,16 @@ export default function Reservations() {
 
     const roomsRes = await request("GET", "/v1/rooms");
     if (roomsRes.ok) {
-      setRooms(roomsRes.data);
-      if (roomsRes.data.length > 0) setRoomId(roomsRes.data[0].id);
+      // бронировать можно только активные номера
+      const activeRooms = roomsRes.data.filter((r) => r.isActive);
+      setRooms(activeRooms);
+      if (activeRooms.length > 0 && roomId === "") setRoomId(activeRooms[0].id);
     }
 
     const guestsRes = await request("GET", "/v1/guests/search?pageNumber=1&pageSize=50");
     if (guestsRes.ok) {
       setGuests(guestsRes.data.items);
-      if (guestsRes.data.items.length > 0) setGuestId(guestsRes.data.items[0].id);
+      if (guestsRes.data.items.length > 0 && guestId === "") setGuestId(guestsRes.data.items[0].id);
     }
   }
 
@@ -68,6 +70,32 @@ export default function Reservations() {
     } else {
       setMessage(res.message);
     }
+  }
+
+  async function changeStatus(id, status) {
+    setMessage("");
+    const res = await request("PUT", "/v1/reservations/" + id + "/status", { status });
+    if (res.ok) load();
+    else setMessage(res.message);
+  }
+
+  async function markNoShow(id) {
+    setMessage("");
+    const res = await request("PUT", "/v1/reservations/" + id + "/no-show");
+    if (res.ok) load();
+    else setMessage(res.message);
+  }
+
+  async function pay(id, method) {
+    const amount = window.prompt("Сумма оплаты");
+    if (!amount) return;
+    setMessage("");
+    const res = await request("POST", "/v1/reservations/" + id + "/payments", {
+      amount: Number(amount),
+      method,
+    });
+    if (res.ok) load();
+    else setMessage(res.message);
   }
 
   return (
@@ -107,6 +135,7 @@ export default function Reservations() {
             <th>Выезд</th>
             <th>Статус</th>
             <th>Сумма</th>
+            <th>Действия</th>
           </tr>
         </thead>
         <tbody>
@@ -119,6 +148,30 @@ export default function Reservations() {
               <td>{r.checkOutDate.slice(0, 10)}</td>
               <td><span className={"pill " + statusColors[r.status]}>{statusNames[r.status] || r.status}</span></td>
               <td>{r.totalAmount}</td>
+              <td>
+                {r.status === "Pending" && (
+                  <>
+                    <button onClick={() => changeStatus(r.id, "Confirmed")}>Подтвердить</button>{" "}
+                    <button onClick={() => changeStatus(r.id, "Cancelled")}>Отменить</button>
+                  </>
+                )}
+                {r.status === "Confirmed" && (
+                  <>
+                    <button onClick={() => changeStatus(r.id, "CheckedIn")}>Заселить</button>{" "}
+                    <button onClick={() => pay(r.id, "Cash")}>Оплата нал.</button>{" "}
+                    <button onClick={() => pay(r.id, "Card")}>Оплата картой</button>{" "}
+                    <button onClick={() => markNoShow(r.id)}>Не приехал</button>{" "}
+                    <button onClick={() => changeStatus(r.id, "Cancelled")}>Отменить</button>
+                  </>
+                )}
+                {r.status === "CheckedIn" && (
+                  <>
+                    <button onClick={() => pay(r.id, "Cash")}>Оплата нал.</button>{" "}
+                    <button onClick={() => pay(r.id, "Card")}>Оплата картой</button>{" "}
+                    <button onClick={() => changeStatus(r.id, "CheckedOut")}>Выселить</button>
+                  </>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
