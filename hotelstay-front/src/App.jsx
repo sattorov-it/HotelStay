@@ -96,11 +96,11 @@ export default function App() {
       </aside>
 
       <main className="content">
-        {page === "rooms" && <Rooms theme={theme} />}
-        {page === "guests" && <Guests />}
-        {page === "reservations" && <Reservations />}
+        {page === "rooms" && <Rooms theme={theme} role={role} />}
+        {page === "guests" && <Guests role={role} />}
+        {page === "reservations" && <Reservations role={role} />}
         {page === "cleaning" && <Cleaning />}
-        {page === "services" && <Services />}
+        {page === "services" && <Services role={role} />}
         {page === "reports" && <Reports role={role} />}
       </main>
     </div>

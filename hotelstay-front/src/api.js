@@ -1,5 +1,6 @@
 // Адрес бэкенда: dotnet run (http) -> 5287, Docker -> 8080
-const API_URL = "http://localhost:5287/api";
+// для Docker создай файл .env с строкой VITE_API_URL=http://localhost:8080/api
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5287/api";
 
 export function getToken() {
   return localStorage.getItem("token");

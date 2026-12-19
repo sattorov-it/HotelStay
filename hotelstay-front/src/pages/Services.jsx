@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
 
-export default function Services() {
+export default function Services({ role }) {
   const [services, setServices] = useState([]);
   const [message, setMessage] = useState("");
 
@@ -31,13 +31,28 @@ export default function Services() {
     }
   }
 
-  async function toggleActive(s) {
+  function changePrice(s) {
+    const value = window.prompt("Новая цена", s.price);
+    if (!value) return;
+    update(s, { price: Number(value) });
+  }
+
+  async function update(s, changes) {
     setMessage("");
     const res = await request("PUT", "/v1/services/" + s.id, {
       name: s.name,
       price: s.price,
-      isActive: !s.isActive,
+      isActive: s.isActive,
+      ...changes,
     });
+    if (res.ok) load();
+    else setMessage(res.message);
+  }
+
+  async function remove(id) {
+    if (!window.confirm("Удалить услугу?")) return;
+    setMessage("");
+    const res = await request("DELETE", "/v1/services/" + id);
     if (res.ok) load();
     else setMessage(res.message);
   }
@@ -86,7 +101,11 @@ export default function Services() {
                   </span>
                 </td>
                 <td>
-                  <button onClick={() => toggleActive(s)}>{s.isActive ? "Отключить" : "Включить"}</button>
+                  <button onClick={() => update(s, { isActive: !s.isActive })}>{s.isActive ? "Отключить" : "Включить"}</button>{" "}
+                  <button onClick={() => changePrice(s)}>Цена</button>
+                  {role === "Admin" && (
+                    <>{" "}<button onClick={() => remove(s.id)}>Удалить</button></>
+                  )}
                 </td>
               </tr>
             ))}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
 
-export default function Rooms({ theme }) {
+export default function Rooms({ theme, role }) {
   const [rooms, setRooms] = useState([]);
   const [types, setTypes] = useState([]);
   const [message, setMessage] = useState("");
@@ -51,6 +51,15 @@ export default function Rooms({ theme }) {
       floor: r.floor,
       isActive: !r.isActive,
     });
+    if (res.ok) load();
+    else setMessage(res.message);
+  }
+
+  // удаление номера без броней (только Admin)
+  async function removeRoom(id) {
+    if (!window.confirm("Удалить номер?")) return;
+    setMessage("");
+    const res = await request("DELETE", "/v1/rooms/" + id);
     if (res.ok) load();
     else setMessage(res.message);
   }
@@ -151,6 +160,7 @@ export default function Rooms({ theme }) {
               {r.isActive && !r.needsCleaning && <span className="pill ok">Готов</span>}
             </div>
             <button onClick={() => toggleActive(r)}>{r.isActive ? "Отключить" : "Включить"}</button>
+            {role === "Admin" && <button onClick={() => removeRoom(r.id)}>Удалить</button>}
           </div>
         ))}
       </div>
