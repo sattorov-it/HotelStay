@@ -159,7 +159,7 @@ export default function Reservations({ role }) {
       <h2>Брони</h2>
       {message && <p className="message">{message}</p>}
 
-      <form className="panel row" onSubmit={addReservation}>
+      <form className="panel row one-line" onSubmit={addReservation}>
         <select value={roomId} onChange={(e) => setRoomId(e.target.value)}>
           {rooms.map((r) => (
             <option key={r.id} value={r.id}>Номер {r.roomNumber}</option>

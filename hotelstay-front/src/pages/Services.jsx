@@ -80,37 +80,25 @@ export default function Services({ role }) {
         <p className="empty">Услуг пока нет. Добавьте первую в форме выше.</p>
       )}
 
-      <div className="panel table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Название</th>
-              <th>Цена</th>
-              <th>Статус</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {services.map((s) => (
-              <tr key={s.id}>
-                <td>{s.name}</td>
-                <td>{s.price}</td>
-                <td>
-                  <span className={"pill " + (s.isActive ? "ok" : "gray")}>
-                    {s.isActive ? "Активна" : "Отключена"}
-                  </span>
-                </td>
-                <td>
-                  <button onClick={() => update(s, { isActive: !s.isActive })}>{s.isActive ? "Отключить" : "Включить"}</button>{" "}
-                  <button onClick={() => changePrice(s)}>Цена</button>
-                  {role === "Admin" && (
-                    <>{" "}<button onClick={() => remove(s.id)}>Удалить</button></>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="cards">
+        {services.map((s) => (
+          <div className="res-card" key={s.id}>
+            <div className="res-guest">
+              <b>{s.name}</b>
+            </div>
+            <div className="res-status">
+              <span className={"pill " + (s.isActive ? "ok" : "gray")}>
+                {s.isActive ? "Активна" : "Отключена"}
+              </span>
+            </div>
+            <div className="res-amount">{s.price}</div>
+            <div className="res-actions">
+              <button onClick={() => update(s, { isActive: !s.isActive })}>{s.isActive ? "Отключить" : "Включить"}</button>
+              <button onClick={() => changePrice(s)}>Цена</button>
+              {role === "Admin" && <button onClick={() => remove(s.id)}>Удалить</button>}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

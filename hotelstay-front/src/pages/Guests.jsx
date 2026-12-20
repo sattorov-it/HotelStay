@@ -103,34 +103,22 @@ export default function Guests({ role }) {
         <p className="empty">Гостей нет.</p>
       )}
 
-      <div className="panel table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>ФИО</th>
-            <th>Телефон</th>
-            <th>Email</th>
-            <th>Паспорт</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {guests.map((g) => (
-            <tr key={g.id}>
-              <td><span className="avatar">{g.fullName[0]}</span>{g.fullName}</td>
-              <td>{g.phone}</td>
-              <td>{g.email}</td>
-              <td>{g.passportNumber}</td>
-              <td>
-                <button onClick={() => startEdit(g)}>Изменить</button>
-                {role === "Admin" && (
-                  <>{" "}<button onClick={() => remove(g.id)}>Удалить</button></>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="cards">
+        {guests.map((g) => (
+          <div className="res-card" key={g.id}>
+            <div className="res-room round">{g.fullName[0]}</div>
+            <div className="res-guest">
+              <b>{g.fullName}</b>
+              <span>Паспорт: {g.passportNumber}</span>
+            </div>
+            <div className="res-dates">{g.phone}</div>
+            <div className="res-dates">{g.email}</div>
+            <div className="res-actions">
+              <button onClick={() => startEdit(g)}>Изменить</button>
+              {role === "Admin" && <button onClick={() => remove(g.id)}>Удалить</button>}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
