@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { request } from "../api";
 import Stepper from "../Stepper.jsx";
 import Select from "../Select.jsx";
-import { useLang, fmtDate } from "../i18n.jsx";
+import { useLang, fmtDate, isoDate } from "../i18n.jsx";
 
 function addDays(days) {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return isoDate(d);
 }
 
 export default function GuestRooms() {

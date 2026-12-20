@@ -48,6 +48,7 @@ const dict = {
     "Гость": "Меҳмон",
     "Должники": "Қарздорон",
     "Долгов нет.": "Қарз нест.",
+    "по выселениям": "аз рӯи баромадан",
     "Выручка и услуги за период": "Даромад ва хизматрасонӣ барои давра",
     "Показать": "Нишон додан",
     "Изменить цену": "Тағйири нарх",
@@ -225,6 +226,7 @@ const dict = {
     "Гость": "Guest",
     "Должники": "Debtors",
     "Долгов нет.": "No debts.",
+    "по выселениям": "by check-outs",
     "Выручка и услуги за период": "Revenue and services for a period",
     "Показать": "Show",
     "Изменить цену": "Change price",
@@ -397,6 +399,13 @@ function fill(text, params) {
 export function translate(lang, text, params) {
   const found = lang === "ru" ? text : dict[lang] && dict[lang][text];
   return fill(found || text, params);
+}
+
+// сегодняшняя дата по времени пользователя (не UTC), вид yyyy-mm-dd
+export function isoDate(d = new Date()) {
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + m + "-" + day;
 }
 
 // Дата 2026-12-20 -> 20.12.2026
