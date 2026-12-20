@@ -151,16 +151,8 @@ export default function Reports({ role }) {
         </div>
       ))}
 
-      {role === "Admin" && (
+      {role === "Manager" && (
         <>
-          <h3>Типы номеров</h3>
-          {types.map((t) => (
-            <div key={t.id}>
-              {t.name}: {t.basePrice} за ночь, мест: {t.capacity}{" "}
-              <button onClick={() => changeTypePrice(t)}>Изменить цену</button>
-            </div>
-          ))}
-
           <h3>Выручка и услуги за период</h3>
           <form className="panel row" onSubmit={loadRevenue}>
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />
@@ -176,6 +168,18 @@ export default function Reports({ role }) {
           {popular.map((p) => (
             <div key={p.serviceId}>
               {p.name}: заказано {p.totalQuantity}, выручка {p.revenue}
+            </div>
+          ))}
+        </>
+      )}
+
+      {role === "Admin" && (
+        <>
+          <h3>Типы номеров</h3>
+          {types.map((t) => (
+            <div key={t.id}>
+              {t.name}: {t.basePrice} за ночь, мест: {t.capacity}{" "}
+              <button onClick={() => changeTypePrice(t)}>Изменить цену</button>
             </div>
           ))}
 
