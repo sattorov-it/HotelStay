@@ -10,6 +10,8 @@ function addDays(days) {
   return isoDate(d);
 }
 
+const toneByStatus = { Pending: "gray", Confirmed: "info", CheckedIn: "ok", CheckedOut: "gray", Cancelled: "bad", NoShow: "warn" };
+
 export default function GuestRooms() {
   const { tr, st } = useLang();
   const [types, setTypes] = useState([]);
@@ -161,7 +163,7 @@ export default function GuestRooms() {
       {myReservations.length === 0 && <p className="empty">{tr("У вас пока нет броней.")}</p>}
       <div className="cards">
         {myReservations.map((r) => (
-          <div className="res-card" key={r.id}>
+          <div className={"res-card tone-" + (toneByStatus[r.status] || "gray")} key={r.id}>
             <div className="res-room">{r.roomNumber}</div>
             <div className="res-guest">
               <b>{tr("Бронь №{id}", { id: r.id })}</b>

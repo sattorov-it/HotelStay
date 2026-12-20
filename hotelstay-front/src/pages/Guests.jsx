@@ -103,7 +103,7 @@ export default function Guests({ role }) {
 
       <div className="cards">
         {guests.map((g) => (
-          <div className="res-card" key={g.id}>
+          <div className="res-card tone-info" key={g.id}>
             <div className="res-room round">{g.fullName[0]}</div>
             <div className="res-guest">
               <b>{g.fullName}</b>

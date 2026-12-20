@@ -248,7 +248,7 @@ export default function Reservations({ role }) {
 
       <div className="cards">
         {reservations.map((r) => (
-          <div className="res-card" key={r.id}>
+          <div className={"res-card tone-" + statusColors[r.status]} key={r.id}>
             <div className="res-room">{r.roomNumber}</div>
             <div className="res-guest">
               <b>{r.guestName}</b>

@@ -84,7 +84,7 @@ export default function Services({ role }) {
 
       <div className="cards">
         {services.map((s) => (
-          <div className="res-card" key={s.id}>
+          <div className={"res-card tone-" + (s.isActive ? "ok" : "gray")} key={s.id}>
             <div className="res-guest">
               <b>{s.name}</b>
             </div>
