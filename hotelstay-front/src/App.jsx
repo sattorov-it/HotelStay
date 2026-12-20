@@ -7,6 +7,7 @@ import Reservations from "./pages/Reservations.jsx";
 import Cleaning from "./pages/Cleaning.jsx";
 import Services from "./pages/Services.jsx";
 import Reports from "./pages/Reports.jsx";
+import GuestRooms from "./pages/GuestRooms.jsx";
 
 const themes = [
   ["classic", "Классика"],
@@ -21,10 +22,17 @@ const themes = [
   ["tower", "Башня"],
 ];
 
+// с какой страницы начинать после входа
+function startPage(role) {
+  if (role === "Housekeeper") return "cleaning";
+  if (role === "Guest") return "guest";
+  return "rooms";
+}
+
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(!!getToken());
   const role = getRole();
-  const [page, setPage] = useState(role === "Housekeeper" ? "cleaning" : "rooms");
+  const [page, setPage] = useState(startPage(role));
   const [theme, setTheme] = useState(localStorage.getItem("theme") || "classic");
 
   // тема хранится в атрибуте data-theme на <html>
@@ -51,7 +59,7 @@ export default function App() {
   if (!loggedIn) {
     return (
       <>
-        <Login onLogin={() => { setPage(getRole() === "Housekeeper" ? "cleaning" : "rooms"); setLoggedIn(true); }} />
+        <Login onLogin={() => { setPage(startPage(getRole())); setLoggedIn(true); }} />
         {picker}
       </>
     );
@@ -70,6 +78,10 @@ export default function App() {
           {role === "Housekeeper" ? (
             <button className={page === "cleaning" ? "active" : ""} onClick={() => setPage("cleaning")}>
               Уборка
+            </button>
+          ) : role === "Guest" ? (
+            <button className={page === "guest" ? "active" : ""} onClick={() => setPage("guest")}>
+              Номера
             </button>
           ) : (
             <>
@@ -100,6 +112,7 @@ export default function App() {
         {page === "guests" && <Guests role={role} />}
         {page === "reservations" && <Reservations role={role} />}
         {page === "cleaning" && <Cleaning />}
+        {page === "guest" && <GuestRooms />}
         {page === "services" && <Services role={role} />}
         {page === "reports" && <Reports role={role} />}
       </main>

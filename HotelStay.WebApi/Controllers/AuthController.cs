@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
 
-/// <summary>Вход, выход, регистрация сотрудников и роли.</summary>
+/// <summary>Вход, выход, регистрация гостей и сотрудников, роли.</summary>
 [ApiController]
 [Produces("application/json")]
 [Route("api/auth")]
@@ -27,10 +27,37 @@ public class AuthController(
 
     private static string Errors(IdentityResult result) => string.Join("; ", result.Errors.Select(e => e.Description));
 
-    /// <summary>Регистрация доступна всем. Новый пользователь получает роль Housekeeper, повысить роль может только Admin (assign-role).</summary>
+    // из телефона оставляем только цифры: +992 90 123-45-67 и 992901234567 это один номер
+    private static string OnlyDigits(string? text) => new string((text ?? "").Where(char.IsDigit).ToArray());
+
+    /// <summary>Регистрация гостя по телефону и паролю. Доступна всем, роль Guest.</summary>
     [AllowAnonymous]
+    [HttpPost("register-guest")]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RegisterGuest([FromBody] RegisterGuestDto request)
+    {
+        var phone = OnlyDigits(request.Phone);
+        if (phone.Length < 9 || phone.Length > 15)
+            return ToResult(new ApiResponse<string>(HttpStatusCode.BadRequest, "Phone number must contain from 9 to 15 digits."));
+
+        if (await userManager.FindByNameAsync(phone) is not null)
+            return ToResult(new ApiResponse<string>(HttpStatusCode.BadRequest, "This phone number is already registered."));
+
+        var user = new AppUser { UserName = phone, PhoneNumber = phone, FullName = request.FullName.Trim() };
+        var result = await userManager.CreateAsync(user, request.Password);
+        if (!result.Succeeded)
+            return ToResult(new ApiResponse<string>(HttpStatusCode.BadRequest, Errors(result)));
+
+        await userManager.AddToRoleAsync(user, Roles.Guest);
+        return ToResult(new ApiResponse<string>(HttpStatusCode.OK, "Registered as a guest. Log in with your phone number.", user.Id));
+    }
+
+    /// <summary>Создание сотрудника по email (только Admin). Новый сотрудник получает роль Housekeeper, роль меняется через assign-role.</summary>
+    [Authorize(Roles = Roles.AdminOnly)]
     [HttpPost("register")]
     [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Register([FromBody] RegisterDto request)
     {
         var user = new AppUser { UserName = request.Email, Email = request.Email, FullName = request.FullName };
@@ -42,22 +69,25 @@ public class AuthController(
         return ToResult(new ApiResponse<string>(HttpStatusCode.OK, "Registered with the Housekeeper role.", user.Id));
     }
 
-    /// <summary>Вход. Возвращает JWT-токен и срок его действия.</summary>
+    /// <summary>Вход по телефону (гость) или по email (сотрудник). Возвращает JWT-токен и срок его действия.</summary>
     [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType(typeof(ApiResponse<LoginResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<LoginResponse>), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login([FromBody] LoginDto request)
     {
-        var user = await userManager.FindByEmailAsync(request.Email);
+        var login = request.Login.Trim();
+        var user = login.Contains('@')
+            ? await userManager.FindByEmailAsync(login)
+            : await userManager.FindByNameAsync(OnlyDigits(login));
         if (user is null)
-            return ToResult(new ApiResponse<LoginResponse>(HttpStatusCode.Unauthorized, "Invalid email or password."));
+            return ToResult(new ApiResponse<LoginResponse>(HttpStatusCode.Unauthorized, "Invalid login or password."));
 
         var result = await signInManager.CheckPasswordSignInAsync(user, request.Password, true);
         if (result.IsLockedOut)
             return ToResult(new ApiResponse<LoginResponse>(HttpStatusCode.Locked, "Account is locked. Try again later."));
         if (!result.Succeeded)
-            return ToResult(new ApiResponse<LoginResponse>(HttpStatusCode.Unauthorized, "Invalid email or password."));
+            return ToResult(new ApiResponse<LoginResponse>(HttpStatusCode.Unauthorized, "Invalid login or password."));
 
         var token = await tokenService.GenerateToken(user.Id);
         return ToResult(new ApiResponse<LoginResponse>(HttpStatusCode.OK, "Login successful.", token));
