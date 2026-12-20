@@ -2,13 +2,12 @@ import { useState } from "react";
 import { request, setToken } from "../api";
 
 export default function Login({ onLogin }) {
-  // login, register, forgot (письмо со ссылкой), reset (новый пароль по токену)
+  // login (вход) или register (регистрация гостя)
   const [mode, setMode] = useState("login");
+  const [login, setLogin] = useState("");
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [userId, setUserId] = useState("");
-  const [token, setTokenValue] = useState("");
   const [message, setMessage] = useState("");
 
   function goTo(newMode) {
@@ -16,41 +15,9 @@ export default function Login({ onLogin }) {
     setMessage("");
   }
 
-  async function submit(e) {
-    e.preventDefault();
-    setMessage("");
-
-    if (mode === "register") {
-      const res = await request("POST", "/auth/register", { fullName, email, password });
-      if (res.ok) {
-        setMessage("Регистрация прошла. Теперь войдите.");
-        setMode("login");
-      } else {
-        setMessage(res.message || "Ошибка регистрации");
-      }
-      return;
-    }
-
-    if (mode === "forgot") {
-      const res = await request("POST", "/auth/forgot-password", { email });
-      setMessage(res.message);
-      if (res.ok) setMode("reset");
-      return;
-    }
-
-    if (mode === "reset") {
-      const res = await request("POST", "/auth/reset-password", { userId, token, newPassword: password });
-      if (res.ok) {
-        setMessage("Пароль изменён. Теперь войдите.");
-        setPassword("");
-        setMode("login");
-      } else {
-        setMessage(res.message || "Ошибка");
-      }
-      return;
-    }
-
-    const res = await request("POST", "/auth/login", { email, password });
+  // вход по телефону и паролю (гость, Admin, Manager, Housekeeper)
+  async function doLogin(loginValue, passwordValue) {
+    const res = await request("POST", "/auth/login", { login: loginValue, password: passwordValue });
     if (res.ok) {
       setToken(res.data.token);
       onLogin();
@@ -59,11 +26,27 @@ export default function Login({ onLogin }) {
     }
   }
 
+  async function submit(e) {
+    e.preventDefault();
+    setMessage("");
+
+    if (mode === "register") {
+      const res = await request("POST", "/auth/register-guest", { fullName, phone, password });
+      if (res.ok) {
+        // сразу входим под новым аккаунтом
+        await doLogin(phone, password);
+      } else {
+        setMessage(res.message || "Ошибка регистрации");
+      }
+      return;
+    }
+
+    await doLogin(login, password);
+  }
+
   const titles = {
     login: "Вход",
-    register: "Регистрация",
-    forgot: "Забыли пароль",
-    reset: "Новый пароль",
+    register: "Регистрация гостя",
   };
 
   return (
@@ -78,53 +61,47 @@ export default function Login({ onLogin }) {
       <h2>{titles[mode]}</h2>
 
       <form onSubmit={submit}>
+        {mode === "login" && (
+          <input
+            type="tel"
+            placeholder="Телефон"
+            value={login}
+            onChange={(e) => setLogin(e.target.value)}
+            required
+          />
+        )}
         {mode === "register" && (
-          <input
-            placeholder="Имя"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            required
-          />
-        )}
-        {mode !== "reset" && (
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        )}
-        {mode === "reset" && (
           <>
             <input
-              placeholder="UserId из письма"
-              value={userId}
-              onChange={(e) => setUserId(e.target.value)}
+              placeholder="Имя"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
               required
             />
             <input
-              placeholder="Токен из письма"
-              value={token}
-              onChange={(e) => setTokenValue(e.target.value)}
+              type="tel"
+              placeholder="Телефон, например +992901234567"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
               required
             />
           </>
         )}
-        {mode !== "forgot" && (
-          <input
-            type="password"
-            placeholder={mode === "reset" ? "Новый пароль" : "Пароль"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+        <input
+          type="password"
+          placeholder="Пароль"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        {mode === "register" && (
+          <p className="hint">
+            Пароль: минимум 6 символов, заглавная и строчная буква, цифра и один спецсимвол (например !).
+          </p>
         )}
         <button type="submit">
           {mode === "login" && "Войти"}
           {mode === "register" && "Зарегистрироваться"}
-          {mode === "forgot" && "Отправить письмо"}
-          {mode === "reset" && "Сменить пароль"}
         </button>
       </form>
 
@@ -133,9 +110,7 @@ export default function Login({ onLogin }) {
       <p>
         {mode === "login" && (
           <>
-            <a href="#" onClick={(e) => { e.preventDefault(); goTo("register"); }}>Нет аккаунта? Зарегистрироваться</a>
-            <br />
-            <a href="#" onClick={(e) => { e.preventDefault(); goTo("forgot"); }}>Забыли пароль?</a>
+            <a href="#" onClick={(e) => { e.preventDefault(); goTo("register"); }}>Нет аккаунта? Зарегистрироваться как гость</a>
           </>
         )}
         {mode !== "login" && (

@@ -21,7 +21,7 @@ export default function Reports({ role }) {
   const [revenue, setRevenue] = useState(null);
   const [popular, setPopular] = useState([]);
 
-  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [newRole, setNewRole] = useState("Manager");
   const [roleMessage, setRoleMessage] = useState("");
 
@@ -85,7 +85,7 @@ export default function Reports({ role }) {
 
   async function assignRole(e) {
     e.preventDefault();
-    const res = await request("POST", "/auth/assign-role", { email, role: newRole });
+    const res = await request("POST", "/auth/assign-role", { phone, role: newRole });
     setRoleMessage(res.message);
   }
 
@@ -151,16 +151,8 @@ export default function Reports({ role }) {
         </div>
       ))}
 
-      {role === "Admin" && (
+      {role === "Manager" && (
         <>
-          <h3>Типы номеров</h3>
-          {types.map((t) => (
-            <div key={t.id}>
-              {t.name}: {t.basePrice} за ночь, мест: {t.capacity}{" "}
-              <button onClick={() => changeTypePrice(t)}>Изменить цену</button>
-            </div>
-          ))}
-
           <h3>Выручка и услуги за период</h3>
           <form className="panel row" onSubmit={loadRevenue}>
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />
@@ -178,14 +170,26 @@ export default function Reports({ role }) {
               {p.name}: заказано {p.totalQuantity}, выручка {p.revenue}
             </div>
           ))}
+        </>
+      )}
+
+      {role === "Admin" && (
+        <>
+          <h3>Типы номеров</h3>
+          {types.map((t) => (
+            <div key={t.id}>
+              {t.name}: {t.basePrice} за ночь, мест: {t.capacity}{" "}
+              <button onClick={() => changeTypePrice(t)}>Изменить цену</button>
+            </div>
+          ))}
 
           <h3>Роль сотрудника</h3>
           <form className="panel row" onSubmit={assignRole}>
             <input
-              type="email"
-              placeholder="Email сотрудника"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="tel"
+              placeholder="Телефон сотрудника"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
               required
             />
             <select value={newRole} onChange={(e) => setNewRole(e.target.value)}>

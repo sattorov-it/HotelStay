@@ -1,12 +1,13 @@
 :root {
-  --pine: #123530;
-  --pine-hover: #1d4a43;
-  --brass: #c49a3c;
-  --bg: #eef1ef;
+  --navy: #0b1b3a;
+  --accent: #c2410c;
+  --accent-hover: #9a3412;
+  --bg: #e8edf4;
   --card: #ffffff;
-  --ink: #14201e;
-  --muted: #667773;
-  --line: #dce3e0;
+  --field: #f3f6fb;
+  --ink: #0b1b3a;
+  --muted: #4b5a75;
+  --border: #8a97ad;
 }
 
 * { box-sizing: border-box; }
@@ -16,138 +17,161 @@ body {
   font-family: "Onest", system-ui, sans-serif;
   background: var(--bg);
   color: var(--ink);
+  font-size: 14px;
 }
 
-h2 { font-size: 28px; margin: 0 0 20px; letter-spacing: -0.5px; }
+h2 { font-size: 36px; margin: 0 0 20px; letter-spacing: -1px; font-weight: 800; }
+h3 { margin: 20px 0 12px; }
 
-:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* ---------- Каркас ---------- */
-.layout { display: flex; min-height: 100vh; }
+/* ---------- Каркас: верхняя панель с таблетками ---------- */
+.layout { max-width: 1400px; margin: 0 auto; padding: 28px 40px; }
 
-.sidebar {
-  width: 230px;
-  background: var(--pine);
-  color: white;
-  padding: 24px 16px;
-  display: flex;
-  flex-direction: column;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-}
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
 
-.brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; margin-bottom: 32px; padding: 0 8px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 800; min-width: 200px; }
 .brand-plate {
-  width: 36px; height: 36px; border-radius: 8px;
-  border: 2px solid var(--brass); color: var(--brass);
+  width: 40px; height: 40px; border-radius: 12px; background: var(--navy); color: #fff;
+  display: grid; place-items: center; font-weight: 800;
+}
+
+.pills { display: flex; gap: 4px; background: var(--card); border-radius: 999px; padding: 4px; flex-wrap: wrap; }
+.pills button {
+  border: none; background: transparent; color: var(--muted); border-radius: 999px;
+  padding: 9px 20px; font: inherit; font-weight: 600; cursor: pointer;
+}
+.pills button:hover { color: var(--navy); }
+.pills button.active { background: var(--navy); color: #fff; }
+
+.user { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 200px; }
+.logout {
+  height: 38px; border: 1px solid var(--border); background: transparent; border-radius: 999px;
+  padding: 0 16px; font: inherit; font-weight: 600; color: var(--navy); cursor: pointer;
+}
+.avatar-me {
+  width: 40px; height: 40px; border-radius: 999px; background: var(--accent); color: #fff;
   display: grid; place-items: center; font-weight: 700;
 }
 
-.sidebar nav { display: flex; flex-direction: column; gap: 4px; }
-.sidebar button {
-  background: transparent; color: #c9d6d3; border: none; text-align: left;
-  padding: 11px 14px; border-radius: 8px; font: inherit; font-weight: 500; cursor: pointer;
-}
-.sidebar button:hover { background: var(--pine-hover); color: white; }
-.sidebar button.active { background: var(--pine-hover); color: white; box-shadow: inset 3px 0 0 var(--brass); }
-.sidebar .logout { margin-top: auto; border: 1px solid #3a5a54; text-align: center; }
-
-.content { flex: 1; padding: 36px 40px; min-width: 0; }
+.content { min-width: 0; }
 
 /* ---------- Формы и панели ---------- */
-.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.row { display: flex; gap: 10px; flex-wrap: wrap; padding: 16px; margin-bottom: 24px; }
+.panel { background: var(--card); border-radius: 20px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 16px 20px; margin-bottom: 20px; }
 
 input, select {
-  font: inherit; padding: 10px 12px; border: 1px solid #c8d1ce; border-radius: 8px;
-  background: white; color: var(--ink); min-width: 0;
+  font: inherit; height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--field); color: var(--ink); min-width: 0;
 }
-input:focus, select:focus { border-color: var(--pine); }
+input:focus, select:focus { border-color: var(--navy); }
 
-form button[type="submit"] {
-  font: inherit; font-weight: 600; background: var(--pine); color: white;
-  border: none; border-radius: 8px; padding: 10px 18px; cursor: pointer;
+/* все кнопки — светлые таблетки, главные — оранжевые */
+button {
+  font: inherit; font-weight: 600; cursor: pointer; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--card); color: var(--navy); padding: 8px 16px;
 }
-form button[type="submit"]:hover { background: var(--pine-hover); }
+button:hover { border-color: var(--navy); }
+button:disabled { opacity: 0.5; cursor: default; }
+form button[type="submit"], button.main {
+  background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700;
+}
+form button[type="submit"]:hover, button.main:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
-.message { background: #f8dedb; color: #8f2a23; padding: 10px 14px; border-radius: 8px; }
+.message { background: #fee2e2; color: #991b1b; padding: 10px 16px; border-radius: 12px; }
 .empty { color: var(--muted); padding: 24px 0; }
+.hint { font-size: 13px; color: var(--muted); margin: 0; }
 
 /* ---------- Карточки номеров ---------- */
-.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
-
-.room { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.room { background: var(--card); border-radius: 16px; padding: 18px; }
 .room-number {
-  display: inline-block; font-size: 34px; font-weight: 700; letter-spacing: -1px;
-  padding-bottom: 6px; border-bottom: 3px solid var(--brass); margin-bottom: 12px;
+  display: inline-block; font-size: 30px; font-weight: 800; letter-spacing: -1px; margin-bottom: 10px;
 }
-.room-type { font-weight: 600; font-size: 17px; }
+.room-type { font-weight: 700; font-size: 17px; }
 .room-info { color: var(--muted); font-size: 14px; margin: 2px 0 14px; }
-.room-price { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+.room-price { font-size: 20px; font-weight: 800; margin-bottom: 14px; }
 .room-price span { font-size: 13px; font-weight: 400; color: var(--muted); }
 .badges { display: flex; gap: 6px; flex-wrap: wrap; }
 
 /* ---------- Статусы ---------- */
-.pill { display: inline-block; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
-.pill.ok { background: #dcf1e6; color: #17674a; }
-.pill.warn { background: #fbe9d9; color: #9a4713; }
-.pill.info { background: #e0ebf8; color: #234f8c; }
-.pill.bad { background: #f8dedb; color: #8f2a23; }
-.pill.gray { background: #e8ecea; color: #52625e; }
+.pill { display: inline-block; font-size: 13px; font-weight: 600; padding: 5px 14px; border-radius: 999px; }
+.pill.ok { background: #d1fae5; color: #065f46; }
+.pill.warn { background: #fef3c7; color: #92400e; }
+.pill.info { background: #dbeafe; color: #1e40af; }
+.pill.bad { background: #fee2e2; color: #991b1b; }
+.pill.gray { background: #e5e7eb; color: #374151; }
 
-/* ---------- Таблицы ---------- */
+/* ---------- Брони: каждая — отдельная карточка ---------- */
+.cards { display: flex; flex-direction: column; gap: 10px; }
+.res-card {
+  background: var(--card); border-radius: 16px; padding: 12px 24px 12px 16px;
+  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+}
+.res-room {
+  width: 48px; height: 48px; flex: none; border-radius: 14px; background: var(--navy); color: #fff;
+  display: grid; place-items: center; font-weight: 700; font-size: 16px;
+}
+.res-guest { flex: 1.4 1 160px; display: flex; flex-direction: column; gap: 2px; }
+.res-guest b { font-size: 16px; }
+.res-guest span { color: var(--muted); font-size: 13px; }
+.res-dates { flex: 1 1 150px; color: var(--muted); }
+.res-status { width: 140px; }
+.res-amount { width: 80px; text-align: right; font-weight: 800; font-size: 16px; }
+.res-actions { flex: 2 1 260px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.res-actions button { padding: 7px 14px; font-size: 13px; }
+
+/* ---------- Таблицы (гости, услуги, отчёты) ---------- */
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-td { padding: 14px 16px; border-bottom: 1px solid #eef1ef; }
+th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 14px 16px; border-bottom: 1px solid #e3e8f0; }
+td { padding: 14px 16px; border-bottom: 1px solid #eef1f6; }
 tr:last-child td { border-bottom: none; }
-tbody tr:hover { background: #f7f9f8; }
+tbody tr:hover { background: var(--field); }
 
 .avatar {
   display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: 10px;
-  border-radius: 50%; background: #e7efec; color: var(--pine); font-weight: 700; font-size: 14px;
+  border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; font-size: 14px;
 }
 
 /* ---------- Вход ---------- */
 .login-page { display: flex; min-height: 100vh; }
 .login-side {
-  flex: 1; background: var(--pine); color: white; padding: 48px;
+  flex: 1; background: var(--navy); color: #fff; padding: 48px;
   display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
 }
 .door-plate {
-  font-size: 72px; font-weight: 700; color: var(--brass); letter-spacing: -2px;
-  border: 3px solid var(--brass); border-radius: 18px; padding: 8px 28px; margin-bottom: 28px;
+  font-size: 72px; font-weight: 800; color: #fff; letter-spacing: -2px;
+  background: var(--accent); border-radius: 24px; padding: 8px 28px; margin-bottom: 28px;
 }
 .login-side h1 { font-size: 40px; margin: 0 0 8px; letter-spacing: -1px; }
-.login-side p { color: #b9cbc7; font-size: 18px; margin: 0; }
+.login-side p { color: #b6c2da; font-size: 18px; margin: 0; }
 
 .login { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 48px; max-width: 520px; width: 100%; margin: 0 auto; }
 .login form { display: flex; flex-direction: column; gap: 12px; }
-.login input { padding: 12px 14px; }
-.login a { color: var(--pine); font-weight: 600; }
+.login input { height: 46px; padding: 0 14px; }
+.login button { height: 46px; }
+.login a { color: var(--accent); font-weight: 600; }
 
 /* ---------- Телефон ---------- */
 @media (max-width: 800px) {
-  .layout { flex-direction: column; }
-  .sidebar { width: 100%; height: auto; position: static; flex-direction: row; align-items: center; flex-wrap: wrap; padding: 12px; }
-  .brand { margin: 0 12px 0 0; }
-  .sidebar nav { flex-direction: row; }
-  .sidebar .logout { margin: 0 0 0 auto; }
-  .content { padding: 20px 16px; }
+  .layout { padding: 16px; }
+  .topbar { flex-direction: column; align-items: stretch; }
+  .user { justify-content: space-between; }
+  .res-amount { text-align: left; }
+  .res-actions { justify-content: flex-start; }
   .login-page { flex-direction: column; }
   .login-side { padding: 32px; }
 }
 
-/* ---------- Переключатель тем ---------- */
-.theme-picker {
-  position: fixed; right: 16px; bottom: 16px; z-index: 10; display: flex; gap: 4px; padding: 4px;
-  background: #fff; border: 1px solid #bbb; border-radius: 999px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
-}
-.theme-picker button {
-  border: none; background: transparent; padding: 6px 12px; border-radius: 999px;
-  font: inherit; font-size: 13px; cursor: pointer; color: #333; font-family: system-ui, sans-serif;
-}
-.theme-picker button.on { background: #111; color: #fff; }
-.theme-picker { flex-wrap: wrap; justify-content: flex-end; max-width: 94vw; border-radius: 20px; }
-.theme-picker button { padding: 5px 10px; font-size: 12px; }
+/* ---------- Дополнения «Мягкий» ---------- */
+.res-room.round { border-radius: 999px; }
+.row.one-line { flex-wrap: nowrap; }
+.row.one-line input, .row.one-line select { flex: 1 1 0; }
+.row.one-line button { flex: none; white-space: nowrap; }
+.room button { margin: 14px 8px 0 0; padding: 7px 14px; font-size: 13px; }
+.room .badges { margin-bottom: 4px; }
+.login-page { background: var(--bg); }
+@media (max-width: 1100px) { .row.one-line { flex-wrap: wrap; } }
+.panel:not(.row):not(.table-wrap) { padding: 20px 24px; margin-bottom: 20px; }
+.table-wrap { margin-bottom: 20px; }

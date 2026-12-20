@@ -4,9 +4,9 @@ namespace Application.Dtos;
 
 public class AssignRoleDto
 {
+    /// <summary>Телефон пользователя.</summary>
     [Required]
-    [EmailAddress]
-    public string Email { get; set; } = null!;
+    public string Phone { get; set; } = null!;
 
     /// <summary>Admin, Manager или Housekeeper. Заменяет прежнюю роль пользователя.</summary>
     [Required]

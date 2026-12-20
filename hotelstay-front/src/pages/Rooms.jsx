@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
 
-export default function Rooms({ theme, role }) {
+export default function Rooms({ role }) {
   const [rooms, setRooms] = useState([]);
   const [types, setTypes] = useState([]);
   const [message, setMessage] = useState("");
-  const [selected, setSelected] = useState(null);
 
   const [roomNumber, setRoomNumber] = useState("");
   const [roomTypeId, setRoomTypeId] = useState("");
@@ -64,15 +63,6 @@ export default function Rooms({ theme, role }) {
     else setMessage(res.message);
   }
 
-  // для темы "Башня": этажи сверху вниз
-  const floors = [...new Set(rooms.map((r) => r.floor))].sort((a, b) => b - a);
-
-  function windowClass(r) {
-    if (!r.isActive) return "off";
-    if (r.needsCleaning) return "dirty";
-    return "lit";
-  }
-
   return (
     <div>
       <h2>Номера</h2>
@@ -101,48 +91,6 @@ export default function Rooms({ theme, role }) {
 
       {rooms.length === 0 && !message && (
         <p className="empty">Номеров пока нет. Добавьте первый в форме выше.</p>
-      )}
-
-      {theme === "tower" && rooms.length > 0 && (
-        <div className="tower-wrap">
-          <div className="tower">
-            <div className="roof">HOTELSTAY</div>
-            {floors.map((f) => (
-              <div className="floor" key={f}>
-                <span className="floor-no">{f}</span>
-                <div className="windows">
-                  {rooms.filter((r) => r.floor === f).map((r) => (
-                    <button
-                      key={r.id}
-                      className={"window " + windowClass(r) + (selected && selected.id === r.id ? " picked" : "")}
-                      onClick={() => setSelected(r)}
-                    >
-                      {r.roomNumber}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <div className="entrance">вход</div>
-          </div>
-          <div className="tower-side">
-            <div className="legend">
-              <span><i className="dot lit"></i> готов</span>
-              <span><i className="dot dirty"></i> нужна уборка</span>
-              <span><i className="dot off"></i> не активен</span>
-            </div>
-            {selected ? (
-              <div className="tower-info">
-                <div className="big">{selected.roomNumber}</div>
-                <div>{selected.roomTypeName}</div>
-                <div>Этаж {selected.floor} · мест: {selected.capacity}</div>
-                <div className="price">{selected.basePrice} за ночь</div>
-              </div>
-            ) : (
-              <p className="tower-hint">Нажмите на окно, чтобы увидеть номер.</p>
-            )}
-          </div>
-        </div>
       )}
 
       <div className="rooms">

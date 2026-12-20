@@ -42,18 +42,18 @@ public class RoomController(IRoomService roomService) : BaseApiController
     [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateRoomDto request) => ToResult(await service.UpdateAsync(id, request));
 
-    /// <summary>Список типов номеров.</summary>
+    /// <summary>Список типов номеров. Доступен и гостю.</summary>
     [HttpGet("types")]
-    [Authorize(Roles = Roles.Staff)]
+    [Authorize(Roles = Roles.StaffAndGuest)]
     [ProducesResponseType(typeof(ApiResponse<List<RoomTypeDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetRoomTypes() => ToResult(await service.GetRoomTypesAsync());
 
-    /// <summary>Свободные номера на период с нужной вместимостью.</summary>
+    /// <summary>Свободные номера на период с нужной вместимостью. Доступно и гостю.</summary>
     /// <param name="checkIn">Дата заезда.</param>
     /// <param name="checkOut">Дата выезда.</param>
     /// <param name="guestsCount">Количество гостей.</param>
     [HttpGet("available")]
-    [Authorize(Roles = Roles.Staff)]
+    [Authorize(Roles = Roles.StaffAndGuest)]
     [ProducesResponseType(typeof(ApiResponse<List<RoomDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAvailable([FromQuery] DateTime checkIn, [FromQuery] DateTime checkOut, [FromQuery] int guestsCount) =>
         ToResult(await service.GetAvailableRoomsAsync(checkIn, checkOut, guestsCount));
