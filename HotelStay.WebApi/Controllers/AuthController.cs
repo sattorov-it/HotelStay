@@ -52,7 +52,7 @@ public class AuthController(
         return ToResult(new ApiResponse<string>(HttpStatusCode.OK, "Registered as a guest. Log in with your phone number.", user.Id));
     }
 
-    /// <summary>Создание сотрудника по email (только Admin). Новый сотрудник получает роль Housekeeper, роль меняется через assign-role.</summary>
+    /// <summary>Создание сотрудника по телефону (только Admin). Новый сотрудник получает роль Housekeeper, роль меняется через assign-role.</summary>
     [Authorize(Roles = Roles.AdminOnly)]
     [HttpPost("register")]
     [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status200OK)]
@@ -60,7 +60,14 @@ public class AuthController(
     [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Register([FromBody] RegisterDto request)
     {
-        var user = new AppUser { UserName = request.Email, Email = request.Email, FullName = request.FullName };
+        var phone = OnlyDigits(request.Phone);
+        if (phone.Length < 9 || phone.Length > 15)
+            return ToResult(new ApiResponse<string>(HttpStatusCode.BadRequest, "Phone number must contain from 9 to 15 digits."));
+
+        if (await userManager.FindByNameAsync(phone) is not null)
+            return ToResult(new ApiResponse<string>(HttpStatusCode.BadRequest, "This phone number is already registered."));
+
+        var user = new AppUser { UserName = phone, PhoneNumber = phone, FullName = request.FullName };
         var result = await userManager.CreateAsync(user, request.Password);
         if (!result.Succeeded)
             return ToResult(new ApiResponse<string>(HttpStatusCode.BadRequest, Errors(result)));
@@ -69,7 +76,7 @@ public class AuthController(
         return ToResult(new ApiResponse<string>(HttpStatusCode.OK, "Registered with the Housekeeper role.", user.Id));
     }
 
-    /// <summary>Вход по телефону (гость) или по email (сотрудник). Возвращает JWT-токен и срок его действия.</summary>
+    /// <summary>Вход по телефону и паролю (все роли). Возвращает JWT-токен и срок его действия.</summary>
     [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType(typeof(ApiResponse<LoginResponse>), StatusCodes.Status200OK)]
@@ -77,9 +84,7 @@ public class AuthController(
     public async Task<IActionResult> Login([FromBody] LoginDto request)
     {
         var login = request.Login.Trim();
-        var user = login.Contains('@')
-            ? await userManager.FindByEmailAsync(login)
-            : await userManager.FindByNameAsync(OnlyDigits(login));
+        var user = await userManager.FindByNameAsync(OnlyDigits(login));
         if (user is null)
             return ToResult(new ApiResponse<LoginResponse>(HttpStatusCode.Unauthorized, "Invalid login or password."));
 
@@ -155,7 +160,7 @@ public class AuthController(
             return ToResult(new ApiResponse<string>(HttpStatusCode.BadRequest,
                 $"Unknown role. Allowed: {string.Join(", ", Roles.All)}."));
 
-        var user = await userManager.FindByEmailAsync(request.Email);
+        var user = await userManager.FindByNameAsync(OnlyDigits(request.Phone));
         if (user is null)
             return ToResult(new ApiResponse<string>(HttpStatusCode.NotFound, "User not found."));
 

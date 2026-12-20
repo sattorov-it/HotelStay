@@ -28,18 +28,31 @@ public static class RoleSeeder
     private static async Task CreateUserAsync(UserManager<AppUser> userManager, ILogger logger,
         IConfiguration config, string section, string fullName, string role)
     {
+        var phone = new string((config[$"{section}:Phone"] ?? "").Where(char.IsDigit).ToArray());
         var email = config[$"{section}:Email"];
         var password = config[$"{section}:Password"];
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(phone) || string.IsNullOrWhiteSpace(password))
         {
-            logger.LogWarning("{Section}:Email / {Section}:Password are not configured: the user was not created.", section);
+            logger.LogWarning("{Section}:Phone / {Section}:Password are not configured: the user was not created.", section);
             return;
         }
 
-        var existing = await userManager.FindByEmailAsync(email);
+        // сначала ищем по телефону, потом по старому email (пользователь мог быть создан раньше)
+        var existing = await userManager.FindByNameAsync(phone);
+        if (existing is null && !string.IsNullOrWhiteSpace(email))
+            existing = await userManager.FindByEmailAsync(email);
+
         if (existing is not null)
         {
-            // пользователь уже есть: только проверяем, что у него нужная роль
+            // вход теперь по телефону: переносим старого пользователя на телефон
+            if (existing.UserName != phone)
+            {
+                existing.UserName = phone;
+                existing.PhoneNumber = phone;
+                await userManager.UpdateAsync(existing);
+            }
+
+            // и проверяем, что у него нужная роль
             if (!await userManager.IsInRoleAsync(existing, role))
             {
                 var oldRoles = await userManager.GetRolesAsync(existing);
@@ -50,12 +63,13 @@ public static class RoleSeeder
             return;
         }
 
-        var user = new AppUser { UserName = email, Email = email, FullName = fullName };
+        // email остаётся только для писем (например, ежедневный отчёт), входят по телефону
+        var user = new AppUser { UserName = phone, PhoneNumber = phone, Email = email, FullName = fullName };
         var result = await userManager.CreateAsync(user, password);
         if (result.Succeeded)
             await userManager.AddToRoleAsync(user, role);
         else
-            logger.LogError("Failed to create the user {Email}: {Errors}",
-                email, string.Join("; ", result.Errors.Select(e => e.Description)));
+            logger.LogError("Failed to create the user {Phone}: {Errors}",
+                phone, string.Join("; ", result.Errors.Select(e => e.Description)));
     }
 }

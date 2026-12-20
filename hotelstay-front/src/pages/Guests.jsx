@@ -12,7 +12,6 @@ export default function Guests({ role }) {
   const [editingId, setEditingId] = useState(null);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
   const [passportNumber, setPassportNumber] = useState("");
 
   async function load() {
@@ -36,7 +35,6 @@ export default function Guests({ role }) {
     setEditingId(null);
     setFullName("");
     setPhone("");
-    setEmail("");
     setPassportNumber("");
   }
 
@@ -44,14 +42,13 @@ export default function Guests({ role }) {
     setEditingId(g.id);
     setFullName(g.fullName);
     setPhone(g.phone);
-    setEmail(g.email || "");
     setPassportNumber(g.passportNumber);
   }
 
   async function saveGuest(e) {
     e.preventDefault();
     setMessage("");
-    const body = { fullName, phone, email: email || null, passportNumber };
+    const body = { fullName, phone, email: null, passportNumber };
     const res = editingId
       ? await request("PUT", "/v1/guests/" + editingId, body)
       : await request("POST", "/v1/guests", body);
@@ -79,7 +76,6 @@ export default function Guests({ role }) {
       <form className="panel row" onSubmit={saveGuest}>
         <input placeholder="ФИО" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
         <input placeholder="Телефон" value={phone} onChange={(e) => setPhone(e.target.value)} required />
-        <input placeholder="Email (необязательно)" value={email} onChange={(e) => setEmail(e.target.value)} />
         <input placeholder="Паспорт" value={passportNumber} onChange={(e) => setPassportNumber(e.target.value)} required />
         <button type="submit">{editingId ? "Сохранить" : "Добавить"}</button>
         {editingId && <button type="button" onClick={clearForm}>Отмена</button>}
@@ -112,7 +108,6 @@ export default function Guests({ role }) {
               <span>Паспорт: {g.passportNumber}</span>
             </div>
             <div className="res-dates">{g.phone}</div>
-            <div className="res-dates">{g.email}</div>
             <div className="res-actions">
               <button onClick={() => startEdit(g)}>Изменить</button>
               {role === "Admin" && <button onClick={() => remove(g.id)}>Удалить</button>}

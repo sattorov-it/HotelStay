@@ -2,15 +2,12 @@ import { useState } from "react";
 import { request, setToken } from "../api";
 
 export default function Login({ onLogin }) {
-  // login (вход), register (регистрация гостя), forgot (письмо сотруднику), reset (новый пароль по токену)
+  // login (вход) или register (регистрация гостя)
   const [mode, setMode] = useState("login");
   const [login, setLogin] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [userId, setUserId] = useState("");
-  const [token, setTokenValue] = useState("");
   const [message, setMessage] = useState("");
 
   function goTo(newMode) {
@@ -18,7 +15,7 @@ export default function Login({ onLogin }) {
     setMessage("");
   }
 
-  // вход по телефону (гость) или по email (сотрудник)
+  // вход по телефону и паролю (гость, Admin, Manager, Housekeeper)
   async function doLogin(loginValue, passwordValue) {
     const res = await request("POST", "/auth/login", { login: loginValue, password: passwordValue });
     if (res.ok) {
@@ -44,33 +41,12 @@ export default function Login({ onLogin }) {
       return;
     }
 
-    if (mode === "forgot") {
-      const res = await request("POST", "/auth/forgot-password", { email });
-      setMessage(res.message);
-      if (res.ok) setMode("reset");
-      return;
-    }
-
-    if (mode === "reset") {
-      const res = await request("POST", "/auth/reset-password", { userId, token, newPassword: password });
-      if (res.ok) {
-        setMessage("Пароль изменён. Теперь войдите.");
-        setPassword("");
-        setMode("login");
-      } else {
-        setMessage(res.message || "Ошибка");
-      }
-      return;
-    }
-
     await doLogin(login, password);
   }
 
   const titles = {
     login: "Вход",
     register: "Регистрация гостя",
-    forgot: "Забыли пароль (сотрудникам)",
-    reset: "Новый пароль",
   };
 
   return (
@@ -87,7 +63,8 @@ export default function Login({ onLogin }) {
       <form onSubmit={submit}>
         {mode === "login" && (
           <input
-            placeholder="Телефон или email"
+            type="tel"
+            placeholder="Телефон"
             value={login}
             onChange={(e) => setLogin(e.target.value)}
             required
@@ -110,40 +87,13 @@ export default function Login({ onLogin }) {
             />
           </>
         )}
-        {mode === "forgot" && (
-          <input
-            type="email"
-            placeholder="Email сотрудника"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        )}
-        {mode === "reset" && (
-          <>
-            <input
-              placeholder="UserId из письма"
-              value={userId}
-              onChange={(e) => setUserId(e.target.value)}
-              required
-            />
-            <input
-              placeholder="Токен из письма"
-              value={token}
-              onChange={(e) => setTokenValue(e.target.value)}
-              required
-            />
-          </>
-        )}
-        {mode !== "forgot" && (
-          <input
-            type="password"
-            placeholder={mode === "reset" ? "Новый пароль" : "Пароль"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        )}
+        <input
+          type="password"
+          placeholder="Пароль"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
         {mode === "register" && (
           <p className="hint">
             Пароль: минимум 6 символов, заглавная и строчная буква, цифра и один спецсимвол (например !).
@@ -152,8 +102,6 @@ export default function Login({ onLogin }) {
         <button type="submit">
           {mode === "login" && "Войти"}
           {mode === "register" && "Зарегистрироваться"}
-          {mode === "forgot" && "Отправить письмо"}
-          {mode === "reset" && "Сменить пароль"}
         </button>
       </form>
 
@@ -163,8 +111,6 @@ export default function Login({ onLogin }) {
         {mode === "login" && (
           <>
             <a href="#" onClick={(e) => { e.preventDefault(); goTo("register"); }}>Нет аккаунта? Зарегистрироваться как гость</a>
-            <br />
-            <a href="#" onClick={(e) => { e.preventDefault(); goTo("forgot"); }}>Сотрудник забыл пароль?</a>
           </>
         )}
         {mode !== "login" && (

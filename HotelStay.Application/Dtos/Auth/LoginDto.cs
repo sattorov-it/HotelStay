@@ -4,7 +4,7 @@ namespace Application.Dtos;
 
 public class LoginDto
 {
-    /// <summary>Телефон (для гостя) или email (для сотрудника).</summary>
+    /// <summary>Телефон (для всех: гость, Admin, Manager, Housekeeper).</summary>
     [Required]
     public string Login { get; set; } = null!;
 

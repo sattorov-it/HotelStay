@@ -21,7 +21,7 @@ export default function Reports({ role }) {
   const [revenue, setRevenue] = useState(null);
   const [popular, setPopular] = useState([]);
 
-  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [newRole, setNewRole] = useState("Manager");
   const [roleMessage, setRoleMessage] = useState("");
 
@@ -85,7 +85,7 @@ export default function Reports({ role }) {
 
   async function assignRole(e) {
     e.preventDefault();
-    const res = await request("POST", "/auth/assign-role", { email, role: newRole });
+    const res = await request("POST", "/auth/assign-role", { phone, role: newRole });
     setRoleMessage(res.message);
   }
 
@@ -186,10 +186,10 @@ export default function Reports({ role }) {
           <h3>Роль сотрудника</h3>
           <form className="panel row" onSubmit={assignRole}>
             <input
-              type="email"
-              placeholder="Email сотрудника"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="tel"
+              placeholder="Телефон сотрудника"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
               required
             />
             <select value={newRole} onChange={(e) => setNewRole(e.target.value)}>
