@@ -266,3 +266,5 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 .res-status { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .pay-pill { font-size: 12px; padding: 3px 10px; }
 .pay-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; width: 100%; color: var(--muted); }
+.room .stepper { width: 130px; margin-bottom: 10px; }
+.room button.main[disabled] { opacity: 0.45; }
