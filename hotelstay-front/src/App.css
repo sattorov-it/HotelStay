@@ -224,3 +224,8 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 .row.one-line > .field { flex: 1 1 0; }
 .row.one-line > .field.wide { flex: 1.5 1 0; }
 .rooms .room button, .res-actions button { white-space: nowrap; }
+
+.success { background: #d1fae5; color: #065f46; padding: 10px 16px; border-radius: 12px; }
+.res-actions .select { flex: 0 1 220px; }
+.res-actions .stepper { width: 120px; }
+.row > .stepper { flex: 0 0 130px; }
