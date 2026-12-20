@@ -229,3 +229,35 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 .res-actions .select { flex: 0 1 220px; }
 .res-actions .stepper { width: 120px; }
 .row > .stepper { flex: 0 0 130px; }
+
+/* ---------- Отчёты: панель показателей ---------- */
+.dash-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.dash-head h2 { margin: 0; }
+.dash-card { background: var(--card); border-radius: 20px; padding: 20px 24px; margin-bottom: 16px; min-width: 0; }
+.dash-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+.dash-stats .dash-card { margin: 0; }
+.stat { display: flex; flex-direction: column; gap: 4px; border: 2px solid #dbe4f3; }
+.stat-title { color: var(--muted); font-weight: 600; font-size: 13px; }
+.stat-value { font-size: 34px; letter-spacing: -1px; }
+.stat-sub { color: var(--muted); font-size: 13px; min-height: 18px; }
+.dash-main { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.dash-title { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+.dash-title b { font-size: 17px; }
+.dash-title span { color: var(--muted); font-size: 13px; }
+.chart { width: 100%; height: auto; display: block; }
+.live { display: flex; flex-direction: column; gap: 12px; max-height: 260px; overflow-y: auto; }
+.live-row { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; }
+.live-row small { display: block; color: var(--muted); margin-top: 2px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; flex: none; }
+.dot.in { background: #16a34a; }
+.dot.out { background: var(--accent); }
+.bar-row { display: grid; grid-template-columns: 200px 1fr 220px; gap: 16px; align-items: center; padding: 8px 0; }
+.bar { height: 10px; background: #e8edf4; border-radius: 999px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.bar-num { color: var(--muted); font-size: 13px; text-align: right; }
+@media (max-width: 1000px) {
+  .dash-stats { grid-template-columns: 1fr 1fr; }
+  .dash-main { grid-template-columns: 1fr; }
+  .bar-row { grid-template-columns: 1fr; gap: 6px; }
+  .bar-num { text-align: left; }
+}
