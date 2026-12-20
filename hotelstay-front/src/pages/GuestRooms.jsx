@@ -22,13 +22,43 @@ export default function GuestRooms() {
 
   const [myReservations, setMyReservations] = useState([]);
   const [services, setServices] = useState([]);
-  const [serviceId, setServiceId] = useState("");
-  const [quantity, setQuantity] = useState(1);
+  const [qty, setQty] = useState({}); // serviceId -> количество
+  const [targetId, setTargetId] = useState(""); // в какую заселённую бронь заказываем
   const [info, setInfo] = useState("");
+  const [invoices, setInvoices] = useState({}); // reservationId -> счёт (оплачено и долг)
 
   async function loadMine() {
     const res = await request("GET", "/v1/my/reservations");
-    if (res.ok) setMyReservations(res.data);
+    if (res.ok) {
+      setMyReservations(res.data);
+
+      // для заселённых броней берём счёт: сколько оплачено и какой долг
+      const map = {};
+      for (const r of res.data) {
+        if (r.status === "CheckedIn") {
+          const inv = await request("GET", "/v1/my/reservations/" + r.id + "/invoice");
+          if (inv.ok) map[r.id] = inv.data;
+        }
+      }
+      setInvoices(map);
+    }
+  }
+
+  async function pay(id, method) {
+    const amount = window.prompt(tr("Сумма оплаты"), invoices[id] ? invoices[id].debt : "");
+    if (!amount) return;
+    setMessage("");
+    setInfo("");
+    const res = await request("POST", "/v1/my/reservations/" + id + "/payments", {
+      amount: Number(amount),
+      method,
+    });
+    if (res.ok) {
+      setInfo(tr("Оплата принята."));
+      loadMine();
+    } else {
+      setMessage(res.message);
+    }
   }
 
   useEffect(() => {
@@ -40,7 +70,6 @@ export default function GuestRooms() {
       const list = await request("GET", "/v1/my/services");
       if (list.ok) {
         setServices(list.data);
-        if (list.data.length > 0) setServiceId(list.data[0].id);
       }
       loadMine();
     }
@@ -87,12 +116,17 @@ export default function GuestRooms() {
     else setMessage(res.message);
   }
 
-  async function orderService(id) {
+  // заселённые брони: только в них можно заказывать услуги
+  const stayed = myReservations.filter((r) => r.status === "CheckedIn");
+  const target = stayed.find((r) => String(r.id) === String(targetId)) || stayed[0];
+
+  async function orderService(service) {
+    if (!target) return;
     setMessage("");
     setInfo("");
-    const res = await request("POST", "/v1/my/reservations/" + id + "/services", {
-      serviceId: Number(serviceId),
-      quantity: Number(quantity),
+    const res = await request("POST", "/v1/my/reservations/" + target.id + "/services", {
+      serviceId: service.id,
+      quantity: Number(qty[service.id] || 1),
     });
     if (res.ok) {
       setInfo(tr("Услуга заказана."));
@@ -141,21 +175,52 @@ export default function GuestRooms() {
               {(r.status === "Pending" || r.status === "Confirmed") && (
                 <button onClick={() => cancel(r.id)}>{tr("Отменить")}</button>
               )}
-              {r.status === "CheckedIn" && services.length > 0 && (
-                <>
-                  <Select value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
-                    {services.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name} ({s.price})</option>
-                    ))}
-                  </Select>
-                  <Stepper value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-                  <button className="main" onClick={() => orderService(r.id)}>{tr("Заказать услугу")}</button>
-                </>
+              {r.status === "CheckedIn" && invoices[r.id] && (
+                <div className="pay-box">
+                  <span>
+                    {tr("Оплачено {paid} из {total}", { paid: invoices[r.id].paidAmount, total: invoices[r.id].totalAmount })}
+                  </span>
+                  {invoices[r.id].debt > 0 ? (
+                    <>
+                      <span className="pill bad">{tr("Долг: {sum}", { sum: invoices[r.id].debt })}</span>
+                      <button className="main" onClick={() => pay(r.id, "Card")}>{tr("Оплатить картой")}</button>
+                      <button onClick={() => pay(r.id, "Cash")}>{tr("Оплатить наличными")}</button>
+                    </>
+                  ) : (
+                    <span className="pill ok">{tr("Оплачено")}</span>
+                  )}
+                </div>
               )}
               {(r.status === "Pending" || r.status === "Confirmed") && (
                 <span className="hint">{tr("Услуги можно заказать после заселения.")}</span>
               )}
             </div>
+          </div>
+        ))}
+      </div>
+
+      <h3>{tr("Услуги отеля")}</h3>
+      {stayed.length === 0 && <p className="hint">{tr("Услуги можно заказать после заселения.")}</p>}
+      {stayed.length > 1 && (
+        <div className="legend">
+          <label className="field">
+            <span>{tr("Заказать в брони")}</span>
+            <Select value={target ? target.id : ""} onChange={(e) => setTargetId(e.target.value)}>
+              {stayed.map((r) => (
+                <option key={r.id} value={r.id}>{tr("Номер {n}", { n: r.roomNumber })}</option>
+              ))}
+            </Select>
+          </label>
+        </div>
+      )}
+      {services.length === 0 && <p className="empty">{tr("Услуг нет.")}</p>}
+      <div className="rooms">
+        {services.map((s) => (
+          <div className="room" key={s.id}>
+            <div className="room-type">{s.name}</div>
+            <div className="room-price">{s.price}</div>
+            <Stepper value={qty[s.id] || 1} onChange={(e) => setQty({ ...qty, [s.id]: e.target.value })} />
+            <button className="main" disabled={!target} onClick={() => orderService(s)}>{tr("Заказать")}</button>
           </div>
         ))}
       </div>
