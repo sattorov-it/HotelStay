@@ -4,7 +4,7 @@ import { useLang } from "../i18n.jsx";
 import Select from "../Select.jsx";
 
 export default function Rooms({ role }) {
-  const { tr } = useLang();
+  const { tr, st } = useLang();
   const [rooms, setRooms] = useState([]);
   const [types, setTypes] = useState([]);
   const [message, setMessage] = useState("");
@@ -13,10 +13,21 @@ export default function Rooms({ role }) {
   const [roomTypeId, setRoomTypeId] = useState("");
   const [floor, setFloor] = useState(1);
 
+  // кто живёт или забронировал номер на выбранную дату (roomId -> { status, guestName })
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [busy, setBusy] = useState({});
+
   async function load() {
     const res = await request("GET", "/v1/rooms");
     if (res.ok) setRooms(res.data);
     else setMessage(res.message);
+
+    const statuses = await request("GET", "/v1/rooms/statuses?date=" + date);
+    if (statuses.ok) {
+      const map = {};
+      statuses.data.forEach((s) => (map[s.roomId] = s));
+      setBusy(map);
+    }
 
     const typesRes = await request("GET", "/v1/rooms/types");
     if (typesRes.ok) {
@@ -27,7 +38,7 @@ export default function Rooms({ role }) {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [date]);
 
   async function addRoom(e) {
     e.preventDefault();
@@ -92,13 +103,26 @@ export default function Rooms({ role }) {
         <button type="submit">{tr("Добавить")}</button>
       </form>
 
+      <div className="legend">
+        <label className="field">
+          <span>{tr("Состояние на дату")}</span>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+        <span className="pill bad">{tr("Занят")}</span>
+        <span className="pill info">{tr("Забронирован")}</span>
+        <span className="pill ok">{tr("Свободен")}</span>
+      </div>
+
       {rooms.length === 0 && !message && (
         <p className="empty">{tr("Номеров пока нет. Добавьте первый в форме выше.")}</p>
       )}
 
       <div className="rooms">
-        {rooms.map((r) => (
-          <div className="room" key={r.id}>
+        {rooms.map((r) => {
+          const b = busy[r.id];
+          const state = b && b.status === "Occupied" ? "occupied" : b && b.status === "Reserved" ? "reserved" : "";
+          return (
+          <div className={"room " + state} key={r.id}>
             <div className="room-number">{r.roomNumber}</div>
             <div className="room-type">{r.roomTypeName}</div>
             <div className="room-info">
@@ -106,14 +130,18 @@ export default function Rooms({ role }) {
             </div>
             <div className="room-price">{r.basePrice} <span>{tr("за ночь")}</span></div>
             <div className="badges">
+              {state === "occupied" && <span className="pill bad">{st("Occupied")}</span>}
+              {state === "reserved" && <span className="pill info">{st("Reserved")}</span>}
               {r.needsCleaning && <span className="pill warn">{tr("Нужна уборка")}</span>}
               {!r.isActive && <span className="pill gray">{tr("Не активен")}</span>}
-              {r.isActive && !r.needsCleaning && <span className="pill ok">{tr("Готов")}</span>}
+              {r.isActive && !r.needsCleaning && !state && <span className="pill ok">{tr("Готов")}</span>}
             </div>
+            {state && b.guestName && <div className="room-guest">{b.guestName}</div>}
             <button onClick={() => toggleActive(r)}>{r.isActive ? tr("Отключить") : tr("Включить")}</button>
             {role === "Admin" && <button onClick={() => removeRoom(r.id)}>{tr("Удалить")}</button>}
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

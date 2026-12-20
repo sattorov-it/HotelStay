@@ -261,3 +261,11 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
   .bar-row { grid-template-columns: 1fr; gap: 6px; }
   .bar-num { text-align: left; }
 }
+
+/* ---------- Номера: занят и забронирован ---------- */
+.room.occupied { box-shadow: inset 5px 0 0 #dc2626; }
+.room.reserved { box-shadow: inset 5px 0 0 #2563eb; }
+.room-guest { margin: 10px 0 0; font-weight: 600; color: var(--navy); }
+.legend { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.legend .field { flex: 0 0 180px; }
+.legend .pill { margin-bottom: 8px; }
