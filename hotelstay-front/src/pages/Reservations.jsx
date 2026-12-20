@@ -215,62 +215,51 @@ export default function Reservations({ role }) {
         <p className="empty">Броней нет.</p>
       )}
 
-      <div className="panel table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>№</th>
-            <th>Номер</th>
-            <th>Гость</th>
-            <th>Заезд</th>
-            <th>Выезд</th>
-            <th>Статус</th>
-            <th>Сумма</th>
-            <th>Действия</th>
-          </tr>
-        </thead>
-        <tbody>
-          {reservations.map((r) => (
-            <tr key={r.id}>
-              <td>{r.id}</td>
-              <td>{r.roomNumber}</td>
-              <td>{r.guestName}</td>
-              <td>{r.checkInDate.slice(0, 10)}</td>
-              <td>{r.checkOutDate.slice(0, 10)}</td>
-              <td><span className={"pill " + statusColors[r.status]}>{statusNames[r.status] || r.status}</span></td>
-              <td>{r.totalAmount}</td>
-              <td>
-                <button onClick={() => setSelectedId(r.id)}>Подробнее</button>{" "}
-                {r.status === "Pending" && (
-                  <>
-                    <button onClick={() => changeStatus(r.id, "Confirmed")}>Подтвердить</button>{" "}
-                    <button onClick={() => changeStatus(r.id, "Cancelled")}>Отменить</button>
-                  </>
-                )}
-                {r.status === "Confirmed" && (
-                  <>
-                    <button onClick={() => changeStatus(r.id, "CheckedIn")}>Заселить</button>{" "}
-                    <button onClick={() => pay(r.id, "Cash")}>Оплата нал.</button>{" "}
-                    <button onClick={() => pay(r.id, "Card")}>Оплата картой</button>{" "}
-                    <button onClick={() => markNoShow(r.id)}>Не приехал</button>{" "}
-                    <button onClick={() => changeStatus(r.id, "Cancelled")}>Отменить</button>
-                  </>
-                )}
-                {r.status === "CheckedIn" && (
-                  <>
-                    <button onClick={() => pay(r.id, "Cash")}>Оплата нал.</button>{" "}
-                    <button onClick={() => pay(r.id, "Card")}>Оплата картой</button>{" "}
-                    <button onClick={() => changeStatus(r.id, "CheckedOut")}>Выселить</button>
-                  </>
-                )}
-                {role === "Admin" && (r.status === "Pending" || r.status === "Cancelled") && (
-                  <>{" "}<button onClick={() => remove(r.id)}>Удалить</button></>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="cards">
+        {reservations.map((r) => (
+          <div className="res-card" key={r.id}>
+            <div className="res-room">{r.roomNumber}</div>
+            <div className="res-guest">
+              <b>{r.guestName}</b>
+              <span>Бронь №{r.id}</span>
+            </div>
+            <div className="res-dates">
+              {r.checkInDate.slice(0, 10)} – {r.checkOutDate.slice(0, 10)}
+            </div>
+            <div className="res-status">
+              <span className={"pill " + statusColors[r.status]}>{statusNames[r.status] || r.status}</span>
+            </div>
+            <div className="res-amount">{r.totalAmount}</div>
+            <div className="res-actions">
+              <button onClick={() => setSelectedId(r.id)}>Подробнее</button>
+              {r.status === "Pending" && (
+                <>
+                  <button className="main" onClick={() => changeStatus(r.id, "Confirmed")}>Подтвердить</button>
+                  <button onClick={() => changeStatus(r.id, "Cancelled")}>Отменить</button>
+                </>
+              )}
+              {r.status === "Confirmed" && (
+                <>
+                  <button className="main" onClick={() => changeStatus(r.id, "CheckedIn")}>Заселить</button>
+                  <button onClick={() => pay(r.id, "Cash")}>Оплата нал.</button>
+                  <button onClick={() => pay(r.id, "Card")}>Оплата картой</button>
+                  <button onClick={() => markNoShow(r.id)}>Не приехал</button>
+                  <button onClick={() => changeStatus(r.id, "Cancelled")}>Отменить</button>
+                </>
+              )}
+              {r.status === "CheckedIn" && (
+                <>
+                  <button className="main" onClick={() => changeStatus(r.id, "CheckedOut")}>Выселить</button>
+                  <button onClick={() => pay(r.id, "Cash")}>Оплата нал.</button>
+                  <button onClick={() => pay(r.id, "Card")}>Оплата картой</button>
+                </>
+              )}
+              {role === "Admin" && (r.status === "Pending" || r.status === "Cancelled") && (
+                <button onClick={() => remove(r.id)}>Удалить</button>
+              )}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

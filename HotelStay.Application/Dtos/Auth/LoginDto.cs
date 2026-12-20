@@ -4,9 +4,9 @@ namespace Application.Dtos;
 
 public class LoginDto
 {
+    /// <summary>Телефон (для гостя) или email (для сотрудника).</summary>
     [Required]
-    [EmailAddress]
-    public string Email { get; set; } = null!;
+    public string Login { get; set; } = null!;
 
     [Required]
     public string Password { get; set; } = null!;

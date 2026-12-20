@@ -23,9 +23,12 @@ public class JwtTokenService(IConfiguration config, UserManager<AppUser> userMan
         var claims = new List<Claim>
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id),
-            new Claim(ClaimTypes.Name, user.UserName!),
-            new Claim(ClaimTypes.Email, user.Email!)
+            new Claim(ClaimTypes.Name, user.UserName!)
         };
+
+        // у гостя нет email, он входит по телефону
+        if (!string.IsNullOrEmpty(user.Email))
+            claims.Add(new Claim(ClaimTypes.Email, user.Email));
 
         var roles = await _userManager.GetRolesAsync(user);
         foreach (var role in roles)
