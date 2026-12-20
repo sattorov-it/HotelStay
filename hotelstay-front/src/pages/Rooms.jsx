@@ -117,29 +117,41 @@ export default function Rooms({ role }) {
         <p className="empty">{tr("Номеров пока нет. Добавьте первый в форме выше.")}</p>
       )}
 
-      <div className="rooms">
+      <div className="rc-grid">
         {rooms.map((r) => {
           const b = busy[r.id];
-          const state = b && b.status === "Occupied" ? "occupied" : b && b.status === "Reserved" ? "reserved" : "";
+          let state = "free";
+          let label = tr("Свободен");
+          if (!r.isActive) { state = "off"; label = tr("Не активен"); }
+          else if (b && b.status === "Occupied") { state = "busy"; label = st("Occupied"); }
+          else if (b && b.status === "Reserved") { state = "res"; label = st("Reserved"); }
+          else if (r.needsCleaning) { state = "clean"; label = tr("Нужна уборка"); }
+          const guest = state === "busy" || state === "res" ? b.guestName : "";
           return (
-          <div className={"room " + state} key={r.id}>
-            <div className="room-number">{r.roomNumber}</div>
-            <div className="room-type">{r.roomTypeName}</div>
-            <div className="room-info">
-              {tr("Этаж {floor} · мест: {n}", { floor: r.floor, n: r.capacity })}
+            <div className={"rc " + state} key={r.id}>
+              <div className="rc-big">{r.roomNumber}</div>
+              <span className="rc-chip"><i />{label}</span>
+              <div className="rc-num">{r.roomNumber}</div>
+              <div className="rc-type">{r.roomTypeName}</div>
+              <div className="rc-meta">{tr("Этаж {floor} · мест: {n}", { floor: r.floor, n: r.capacity })}</div>
+              <div className="rc-guest">
+                {guest ? (
+                  <>
+                    <span className="rc-av">{guest.charAt(0).toUpperCase()}</span>
+                    <span>{guest}</span>
+                  </>
+                ) : (
+                  <small>{state === "free" ? tr("Можно бронировать") : state === "clean" ? tr("Ждёт горничную") : ""}</small>
+                )}
+              </div>
+              <div className="rc-foot">
+                <div className="rc-price">{r.basePrice} <small>{tr("за ночь")}</small></div>
+                <div className="rc-btns">
+                  <button className="rc-btn" onClick={() => toggleActive(r)}>{r.isActive ? tr("Отключить") : tr("Включить")}</button>
+                  {role === "Admin" && <button className="rc-btn light" onClick={() => removeRoom(r.id)}>{tr("Удалить")}</button>}
+                </div>
+              </div>
             </div>
-            <div className="room-price">{r.basePrice} <span>{tr("за ночь")}</span></div>
-            <div className="badges">
-              {state === "occupied" && <span className="pill bad">{st("Occupied")}</span>}
-              {state === "reserved" && <span className="pill info">{st("Reserved")}</span>}
-              {r.needsCleaning && <span className="pill warn">{tr("Нужна уборка")}</span>}
-              {!r.isActive && <span className="pill gray">{tr("Не активен")}</span>}
-              {r.isActive && !r.needsCleaning && !state && <span className="pill ok">{tr("Готов")}</span>}
-            </div>
-            {state && b.guestName && <div className="room-guest">{b.guestName}</div>}
-            <button onClick={() => toggleActive(r)}>{r.isActive ? tr("Отключить") : tr("Включить")}</button>
-            {role === "Admin" && <button onClick={() => removeRoom(r.id)}>{tr("Удалить")}</button>}
-          </div>
           );
         })}
       </div>
