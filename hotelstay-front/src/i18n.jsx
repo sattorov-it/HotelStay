@@ -180,6 +180,11 @@ const dict = {
     "Услуги отеля": "Хизматҳои меҳмонхона",
     "Заказать": "Фармудан",
     "Заказать в брони": "Фармоиш дар брони",
+    "Занят": "Банд",
+    "Забронирован": "Брон шудааст",
+    "Свободен": "Холӣ",
+    "Отключён": "Хомӯш",
+    "Состояние на дату": "Ҳолат дар сана",
   },
   en: {
     "Выйти": "Log out",
@@ -352,6 +357,11 @@ const dict = {
     "Услуги отеля": "Hotel services",
     "Заказать": "Order",
     "Заказать в брони": "Order in booking",
+    "Занят": "Occupied",
+    "Забронирован": "Booked",
+    "Свободен": "Free",
+    "Отключён": "Disabled",
+    "Состояние на дату": "Status on date",
   },
 };
 
@@ -363,6 +373,10 @@ const statusRu = {
   CheckedOut: "Выехал",
   Cancelled: "Отменена",
   NoShow: "Не приехал",
+  Occupied: "Занят",
+  Reserved: "Забронирован",
+  Free: "Свободен",
+  Disabled: "Отключён",
 };
 dict.tg["Не приехал"] = "Наомад";
 dict.en["Не приехал"] = "No-show";
@@ -534,6 +548,49 @@ function generic(lang, status) {
   return text[status] || text.other;
 }
 
+
+// Названия полей из ошибок проверки формы (RoomNumber: ...)
+const fieldNames = {
+  RoomNumber: ["Номер комнаты", "Рақами ҳуҷра"],
+  RoomTypeId: ["Тип номера", "Навъи ҳуҷра"],
+  Floor: ["Этаж", "Ошёна"],
+  GuestsCount: ["Гостей", "Шумораи меҳмонон"],
+  Quantity: ["Количество", "Миқдор"],
+  Price: ["Цена", "Нарх"],
+  BasePrice: ["Цена за ночь", "Нархи як шаб"],
+  Capacity: ["Мест", "Ҷой"],
+  Phone: ["Телефон", "Телефон"],
+  FullName: ["Имя", "Ном"],
+  Name: ["Название", "Ном"],
+  Password: ["Пароль", "Рамз"],
+  PassportNumber: ["Паспорт", "Шиноснома"],
+  CheckInDate: ["Дата заезда", "Санаи воридшавӣ"],
+  CheckOutDate: ["Дата выезда", "Санаи баромадан"],
+  Amount: ["Сумма", "Маблағ"],
+};
+
+// Ошибки вида "Floor: The field Floor must be between -5 and 200."
+function fieldError(lang, text) {
+  const m = text.match(/^\$?\.?([\w.]+): (.*)$/);
+  if (!m) return null;
+  const key = m[1].split(".").pop();
+  const names = fieldNames[key.charAt(0).toUpperCase() + key.slice(1)];
+  const label = names ? names[lang === "ru" ? 0 : 1] : key;
+  const ru = lang === "ru";
+  let r;
+  if ((r = m[2].match(/must be between (-?\d+) and (-?\d+)/)))
+    return ru ? `Поле «${label}» должно быть от ${r[1]} до ${r[2]}.` : `Майдони «${label}» бояд аз ${r[1]} то ${r[2]} бошад.`;
+  if ((r = m[2].match(/maximum length of '(\d+)'/)))
+    return ru ? `Поле «${label}»: не больше ${r[1]} символов.` : `Майдони «${label}»: на зиёда аз ${r[1]} аломат.`;
+  if ((r = m[2].match(/minimum length of '(\d+)'/)))
+    return ru ? `Поле «${label}»: не меньше ${r[1]} символов.` : `Майдони «${label}»: на камтар аз ${r[1]} аломат.`;
+  if (/could not be converted to System\.(Int32|Int64|Decimal|Double)/.test(m[2]))
+    return ru ? `Поле «${label}»: введите число.` : `Майдони «${label}»: рақам нависед.`;
+  if (/invalid value/.test(m[2]))
+    return ru ? `Поле «${label}»: неверное значение.` : `Майдони «${label}»: қимати нодуруст.`;
+  return null;
+}
+
 // Переводит сообщение сервера на выбранный язык
 export function translateMessage(message, status) {
   const lang = getLang();
@@ -541,6 +598,8 @@ export function translateMessage(message, status) {
   if (lang === "en") {
     // английский: оставляем ответ сервера, но проверки формы заменяем понятным текстом
     if (/is required|could not be converted|field is required/i.test(message)) return generic("en", 400);
+    const first = message.split(/;\s*/).map((p) => p.replace(/^\$?\.?[\w.]+: /, "")).join(" ");
+    if (/must be between|maximum length|minimum length/.test(message)) return first;
     return message;
   }
 
@@ -559,6 +618,7 @@ export function translateMessage(message, status) {
         break;
       }
     }
+    if (!done) done = fieldError(lang, text);
     if (!done && /DateTime|date/i.test(text) && /could not be converted/i.test(text)) {
       done = lang === "ru" ? "Укажите корректную дату." : "Санаи дурустро нависед.";
     }
