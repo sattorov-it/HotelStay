@@ -188,6 +188,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 await RoleSeeder.SeedAsync(app.Services, app.Configuration);
+await ServiceSeeder.SeedAsync(app.Services);
 
 app.UseMiddleware<RequestLoggingMiddleware>();
 
