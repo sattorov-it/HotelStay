@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
-import { useLang } from "../i18n.jsx";
+import { useLang, isoDate } from "../i18n.jsx";
 import Select from "../Select.jsx";
 
 export default function Rooms({ role }) {
@@ -14,7 +14,7 @@ export default function Rooms({ role }) {
   const [floor, setFloor] = useState(1);
 
   // кто живёт или забронировал номер на выбранную дату (roomId -> { status, guestName })
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(isoDate());
   const [busy, setBusy] = useState({});
 
   async function load() {

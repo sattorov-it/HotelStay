@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
-import { useLang, fmtDate } from "../i18n.jsx";
+import { useLang, fmtDate, isoDate } from "../i18n.jsx";
 import LineChart from "../LineChart.jsx";
 import Select from "../Select.jsx";
 
@@ -8,11 +8,11 @@ import Select from "../Select.jsx";
 function shiftDate(base, days) {
   const d = new Date(base);
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return isoDate(d);
 }
 
 function today() {
-  return new Date().toISOString().slice(0, 10);
+  return isoDate();
 }
 
 export default function Reports({ role }) {
@@ -163,7 +163,7 @@ export default function Reports({ role }) {
         <div className="dash-card stat">
           <span className="stat-title">{isManager ? tr("Выручка за 7 дней") : tr("Должники")}</span>
           <b className="stat-value">{isManager ? weekTotal : debtors.length}</b>
-          <span className="stat-sub">{isManager ? "" : tr("Долг: {sum}", { sum: sumDebt })}</span>
+          <span className="stat-sub">{isManager ? tr("по выселениям") : tr("Долг: {sum}", { sum: sumDebt })}</span>
         </div>
       </div>
 
@@ -257,19 +257,23 @@ export default function Reports({ role }) {
           <b>{tr("Должники")}</b>
         </div>
         {debtors.length === 0 && <p className="empty">{tr("Долгов нет.")}</p>}
-        {debtors.map((d) => (
-          <div className="live-row" key={d.reservationId}>
-            <span className="dot out" />
-            <div>
-              <b>{d.guestName} ({d.phone})</b>
-              <small>
-                {tr("Бронь №{id}, номер {room}, {guest} ({phone}): долг {debt} из {total}", {
-                  id: d.reservationId, room: d.roomNumber, guest: d.guestName, phone: d.phone, debt: d.debt, total: d.totalAmount,
-                })}
-              </small>
+        {debtors.map((d) => {
+          const total = Number(d.totalAmount) || 0;
+          const paid = Number(d.paidAmount) || 0;
+          const percent = total > 0 ? Math.min(100, (paid / total) * 100) : 0;
+          return (
+            <div className="debtor" key={d.reservationId}>
+              <span className="debtor-avatar">{(d.guestName || "?").charAt(0).toUpperCase()}</span>
+              <div className="debtor-info">
+                <b>{d.guestName}</b>
+                <small>{d.phone} · {tr("Номер {n}", { n: d.roomNumber })} · {tr("Бронь №{id}", { id: d.reservationId })}</small>
+                <div className="bar"><i style={{ width: percent + "%" }} /></div>
+                <small>{tr("Оплачено {paid} из {total}", { paid: paid, total: total })}</small>
+              </div>
+              <span className="pill bad">{tr("Долг: {sum}", { sum: d.debt })}</span>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {role === "Manager" && (

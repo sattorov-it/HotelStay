@@ -188,7 +188,7 @@ public class ReservationRepository(ApplicationDbContext context) : IReservationR
 
     public async Task<List<Reservation>> GetArrivalsAsync(DateTime date)
     {
-        var statuses = new[] { ReservationStatus.Pending, ReservationStatus.Confirmed };
+        var statuses = new[] { ReservationStatus.Pending, ReservationStatus.Confirmed, ReservationStatus.CheckedIn };
         return await ListQuery()
             .Where(r => statuses.Contains(r.Status) && r.CheckInDate == date)
             .OrderBy(r => r.Room.RoomNumber)
@@ -198,7 +198,7 @@ public class ReservationRepository(ApplicationDbContext context) : IReservationR
     public async Task<List<Reservation>> GetDeparturesAsync(DateTime date)
     {
         return await ListQuery()
-            .Where(r => r.Status == ReservationStatus.CheckedIn && r.CheckOutDate == date)
+            .Where(r => (r.Status == ReservationStatus.CheckedIn || r.Status == ReservationStatus.CheckedOut) && r.CheckOutDate == date)
             .OrderBy(r => r.Room.RoomNumber)
             .ToListAsync();
     }
