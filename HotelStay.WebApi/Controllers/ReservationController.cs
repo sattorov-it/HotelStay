@@ -57,9 +57,9 @@ public class ReservationController(IReservationService reservationService) : Bas
     [ProducesResponseType(typeof(ApiResponse<OccupancyDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetOccupancy([FromQuery] DateTime date) => ToResult(await service.GetOccupancyAsync(date));
 
-    /// <summary>Выручка за период по бронированиям CheckedOut (только Admin).</summary>
+    /// <summary>Выручка за период по бронированиям CheckedOut (только Manager).</summary>
     [HttpGet("revenue")]
-    [Authorize(Roles = Roles.AdminOnly)]
+    [Authorize(Roles = Roles.Manager)]
     [ProducesResponseType(typeof(ApiResponse<RevenueDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetRevenue([FromQuery] DateTime from, [FromQuery] DateTime to) =>
         ToResult(await service.GetRevenueAsync(from, to));
@@ -146,9 +146,9 @@ public class ReservationController(IReservationService reservationService) : Bas
     public async Task<IActionResult> UpdateServiceQuantity(int id, int reservationServiceId, [FromBody] UpdateServiceQuantityDto request) =>
         ToResult(await service.UpdateServiceQuantityAsync(id, reservationServiceId, request));
 
-    /// <summary>Выручка за период по типам номеров, только стоимость проживания (только Admin).</summary>
+    /// <summary>Выручка за период по типам номеров, только стоимость проживания (только Manager).</summary>
     [HttpGet("revenue/room-types")]
-    [Authorize(Roles = Roles.AdminOnly)]
+    [Authorize(Roles = Roles.Manager)]
     [ProducesResponseType(typeof(ApiResponse<List<RoomTypeRevenueDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetRevenueByRoomType([FromQuery] DateTime from, [FromQuery] DateTime to) =>
         ToResult(await service.GetRevenueByRoomTypeAsync(from, to));
