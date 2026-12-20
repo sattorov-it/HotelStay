@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
-import { useLang } from "../i18n.jsx";
+import { useLang, fmtDate } from "../i18n.jsx";
+import LineChart from "../LineChart.jsx";
 import Select from "../Select.jsx";
+
+// дата со сдвигом в днях: 0 - сегодня, -1 - вчера
+function shiftDate(base, days) {
+  const d = new Date(base);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
 function today() {
   return new Date().toISOString().slice(0, 10);
@@ -28,6 +36,9 @@ export default function Reports({ role }) {
   const [newRole, setNewRole] = useState("Manager");
   const [roleMessage, setRoleMessage] = useState("");
 
+  // данные для графика: за 7 дней до выбранной даты
+  const [series, setSeries] = useState([]);
+
   // всё, что зависит от выбранной даты
   async function loadDay() {
     setMessage("");
@@ -45,6 +56,31 @@ export default function Reports({ role }) {
     if (stat.ok) setStatuses(stat.data);
   }
 
+  // Manager: выручка по дням, остальные: загрузка по дням
+  async function loadSeries() {
+    const days = [-6, -5, -4, -3, -2, -1, 0].map((n) => shiftDate(date, n));
+    const results = await Promise.all(
+      days.map((d) =>
+        role === "Manager"
+          ? request("GET", "/v1/reservations/revenue?from=" + d + "&to=" + d)
+          : request("GET", "/v1/reservations/occupancy?date=" + d)
+      )
+    );
+    setSeries(
+      days.map((d, i) => ({
+        date: d,
+        value: results[i].ok
+          ? Number(role === "Manager" ? results[i].data.totalRevenue : results[i].data.occupancyPercent) || 0
+          : 0,
+      }))
+    );
+
+    if (role === "Manager") {
+      const pop = await request("GET", "/v1/services/popular?from=" + days[0] + "&to=" + days[6]);
+      if (pop.ok) setPopular(pop.data);
+    }
+  }
+
   async function loadOther() {
     const deb = await request("GET", "/v1/reservations/debtors");
     if (deb.ok) setDebtors(deb.data);
@@ -55,6 +91,7 @@ export default function Reports({ role }) {
 
   useEffect(() => {
     loadDay();
+    loadSeries();
   }, [date]);
 
   useEffect(() => {
@@ -92,70 +129,148 @@ export default function Reports({ role }) {
     setRoleMessage(res.message);
   }
 
+  const sumDebt = debtors.reduce((sum, d) => sum + Number(d.debt || 0), 0);
+  const weekTotal = series.reduce((sum, p) => sum + p.value, 0);
+  const isManager = role === "Manager";
+  const maxPopular = Math.max(1, ...popular.map((p) => Number(p.revenue) || 0));
+
   return (
     <div>
-      <h2>{tr("Отчёты")}</h2>
-      {message && <p className="message">{message}</p>}
-
-      <div className="panel row">
+      <div className="dash-head">
+        <h2>{tr("Отчёты")}</h2>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
+      {message && <p className="message">{message}</p>}
 
-      {occupancy && (
-        <p>
-          {tr("Загрузка на {date}: занято {busy} из {all} номеров ({percent}%)", {
-            date, busy: occupancy.occupiedRooms, all: occupancy.totalRooms, percent: occupancy.occupancyPercent,
-          })}
-        </p>
-      )}
-
-      <h3>{tr("Заезды на {date}", { date })}</h3>
-      {arrivals.length === 0 && <p className="empty">{tr("Нет.")}</p>}
-      {arrivals.map((r) => (
-        <div key={r.id}>{tr("Номер {n}", { n: r.roomNumber })}: {r.guestName} ({st(r.status)})</div>
-      ))}
-
-      <h3>{tr("Выезды на {date}", { date })}</h3>
-      {departures.length === 0 && <p className="empty">{tr("Нет.")}</p>}
-      {departures.map((r) => (
-        <div key={r.id}>{tr("Номер {n}", { n: r.roomNumber })}: {r.guestName}</div>
-      ))}
-
-      <h3>{tr("Состояние номеров на {date}", { date })}</h3>
-      <div className="panel table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>{tr("Номер")}</th>
-              <th>{tr("Этаж")}</th>
-              <th>{tr("Состояние")}</th>
-              <th>{tr("Гость")}</th>
-              <th>{tr("Уборка")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {statuses.map((s) => (
-              <tr key={s.roomId}>
-                <td>{s.roomNumber}</td>
-                <td>{s.floor}</td>
-                <td>{st(s.status)}</td>
-                <td>{s.guestName}</td>
-                <td>{s.needsCleaning ? tr("нужна") : ""}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="dash-stats">
+        <div className="dash-card stat">
+          <span className="stat-title">{tr("Загрузка отеля")}</span>
+          <b className="stat-value">{occupancy ? occupancy.occupancyPercent + "%" : "-"}</b>
+          <span className="stat-sub">
+            {occupancy ? tr("{busy} из {all} номеров", { busy: occupancy.occupiedRooms, all: occupancy.totalRooms }) : ""}
+          </span>
+        </div>
+        <div className="dash-card stat">
+          <span className="stat-title">{tr("Заезды")}</span>
+          <b className="stat-value">{arrivals.length}</b>
+          <span className="stat-sub">{fmtDate(date)}</span>
+        </div>
+        <div className="dash-card stat">
+          <span className="stat-title">{tr("Выезды")}</span>
+          <b className="stat-value">{departures.length}</b>
+          <span className="stat-sub">{fmtDate(date)}</span>
+        </div>
+        <div className="dash-card stat">
+          <span className="stat-title">{isManager ? tr("Выручка за 7 дней") : tr("Должники")}</span>
+          <b className="stat-value">{isManager ? weekTotal : debtors.length}</b>
+          <span className="stat-sub">{isManager ? "" : tr("Долг: {sum}", { sum: sumDebt })}</span>
+        </div>
       </div>
 
-      <h3>{tr("Должники")}</h3>
-      {debtors.length === 0 && <p className="empty">{tr("Долгов нет.")}</p>}
-      {debtors.map((d) => (
-        <div key={d.reservationId}>
-          {tr("Бронь №{id}, номер {room}, {guest} ({phone}): долг {debt} из {total}", {
-            id: d.reservationId, room: d.roomNumber, guest: d.guestName, phone: d.phone, debt: d.debt, total: d.totalAmount,
-          })}
+      <div className="dash-main">
+        <div className="dash-card">
+          <div className="dash-title">
+            <b>{isManager ? tr("Выручка по дням") : tr("Загрузка по дням, %")}</b>
+            <span>{tr("Последние 7 дней")}</span>
+          </div>
+          <LineChart points={series} />
         </div>
-      ))}
+
+        <div className="dash-card">
+          <div className="dash-title">
+            <b>{tr("Заезды и выезды")}</b>
+            <span>{fmtDate(date)}</span>
+          </div>
+          {arrivals.length + departures.length === 0 && <p className="empty">{tr("Нет.")}</p>}
+          <div className="live">
+            {arrivals.map((r) => (
+              <div className="live-row" key={"a" + r.id}>
+                <span className="dot in" />
+                <div>
+                  <b>{tr("Номер {n}", { n: r.roomNumber })}: {r.guestName}</b>
+                  <small>{tr("Заезд")} · {st(r.status)}</small>
+                </div>
+              </div>
+            ))}
+            {departures.map((r) => (
+              <div className="live-row" key={"d" + r.id}>
+                <span className="dot out" />
+                <div>
+                  <b>{tr("Номер {n}", { n: r.roomNumber })}: {r.guestName}</b>
+                  <small>{tr("Выезд")}</small>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {isManager && (
+        <div className="dash-card">
+          <div className="dash-title">
+            <b>{tr("Популярные услуги")}</b>
+            <span>{tr("Последние 7 дней")}</span>
+          </div>
+          {popular.length === 0 && <p className="empty">{tr("Нет данных.")}</p>}
+          {popular.map((p) => (
+            <div className="bar-row" key={p.serviceId}>
+              <span className="bar-name">{p.name}</span>
+              <div className="bar"><i style={{ width: (Number(p.revenue) / maxPopular) * 100 + "%" }} /></div>
+              <span className="bar-num">{tr("заказано {count}, выручка {sum}", { count: p.totalQuantity, sum: p.revenue })}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="dash-card">
+        <div className="dash-title">
+          <b>{tr("Состояние номеров на {date}", { date: fmtDate(date) })}</b>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{tr("Номер")}</th>
+                <th>{tr("Этаж")}</th>
+                <th>{tr("Состояние")}</th>
+                <th>{tr("Гость")}</th>
+                <th>{tr("Уборка")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {statuses.map((s) => (
+                <tr key={s.roomId}>
+                  <td><b>{s.roomNumber}</b></td>
+                  <td>{s.floor}</td>
+                  <td><span className="pill gray">{st(s.status)}</span></td>
+                  <td>{s.guestName}</td>
+                  <td>{s.needsCleaning ? <span className="pill warn">{tr("нужна")}</span> : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="dash-card">
+        <div className="dash-title">
+          <b>{tr("Должники")}</b>
+        </div>
+        {debtors.length === 0 && <p className="empty">{tr("Долгов нет.")}</p>}
+        {debtors.map((d) => (
+          <div className="live-row" key={d.reservationId}>
+            <span className="dot out" />
+            <div>
+              <b>{d.guestName} ({d.phone})</b>
+              <small>
+                {tr("Бронь №{id}, номер {room}, {guest} ({phone}): долг {debt} из {total}", {
+                  id: d.reservationId, room: d.roomNumber, guest: d.guestName, phone: d.phone, debt: d.debt, total: d.totalAmount,
+                })}
+              </small>
+            </div>
+          </div>
+        ))}
+      </div>
 
       {role === "Manager" && (
         <>
