@@ -1,15 +1,11 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
 import ReservationDetails from "./ReservationDetails.jsx";
+import { useLang, fmtDate } from "../i18n.jsx";
+import Select from "../Select.jsx";
+import Stepper from "../Stepper.jsx";
 
-const statusNames = {
-  Pending: "Ожидает",
-  Confirmed: "Подтверждена",
-  CheckedIn: "Заселён",
-  CheckedOut: "Выехал",
-  Cancelled: "Отменена",
-  NoShow: "Не приехал",
-};
+const statusKeys = ["Pending", "Confirmed", "CheckedIn", "CheckedOut", "Cancelled", "NoShow"];
 
 const statusColors = {
   Pending: "gray",
@@ -21,6 +17,7 @@ const statusColors = {
 };
 
 export default function Reservations({ role }) {
+  const { tr, st } = useLang();
   const [reservations, setReservations] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [guests, setGuests] = useState([]);
@@ -87,6 +84,11 @@ export default function Reservations({ role }) {
   async function addReservation(e) {
     e.preventDefault();
     setMessage("");
+    const error = checkForm(true);
+    if (error) {
+      setMessage(error);
+      return;
+    }
     const res = await request("POST", "/v1/reservations", {
       roomId: Number(roomId),
       guestId: Number(guestId),
@@ -102,9 +104,22 @@ export default function Reservations({ role }) {
     }
   }
 
+  // проверка формы до отправки на сервер, чтобы ошибки были на выбранном языке
+  function checkForm(needGuest) {
+    if (!roomId || (needGuest && !guestId)) return tr("Выберите номер и гостя");
+    if (!checkInDate || !checkOutDate) return tr("Укажите даты заезда и выезда");
+    if (checkOutDate <= checkInDate) return tr("Выезд должен быть позже заезда");
+    return "";
+  }
+
   async function calculate() {
     setMessage("");
     setPriceInfo("");
+    const error = checkForm(false);
+    if (error) {
+      setMessage(error);
+      return;
+    }
     const res = await request("POST", "/v1/reservations/calculate", {
       roomId: Number(roomId),
       checkInDate,
@@ -112,8 +127,8 @@ export default function Reservations({ role }) {
     });
     if (res.ok) {
       setPriceInfo(
-        "Ночей: " + res.data.nights + ", всего: " + res.data.totalAmount +
-          (res.data.isAvailable ? ", номер свободен" : ", номер занят на эти даты")
+        tr("Ночей: {nights}, всего: {total}", { nights: res.data.nights, total: res.data.totalAmount }) +
+          (res.data.isAvailable ? tr(", номер свободен") : tr(", номер занят на эти даты"))
       );
     } else {
       setMessage(res.message);
@@ -135,7 +150,7 @@ export default function Reservations({ role }) {
   }
 
   async function pay(id, method) {
-    const amount = window.prompt("Сумма оплаты");
+    const amount = window.prompt(tr("Сумма оплаты"));
     if (!amount) return;
     setMessage("");
     const res = await request("POST", "/v1/reservations/" + id + "/payments", {
@@ -147,7 +162,7 @@ export default function Reservations({ role }) {
   }
 
   async function remove(id) {
-    if (!window.confirm("Удалить бронь?")) return;
+    if (!window.confirm(tr("Удалить бронь?"))) return;
     setMessage("");
     const res = await request("DELETE", "/v1/reservations/" + id);
     if (res.ok) loadReservations();
@@ -156,30 +171,48 @@ export default function Reservations({ role }) {
 
   return (
     <div>
-      <h2>Брони</h2>
+      <h2>{tr("Брони")}</h2>
       {message && <p className="message">{message}</p>}
 
       <form className="panel row one-line" onSubmit={addReservation}>
-        <select value={roomId} onChange={(e) => setRoomId(e.target.value)}>
-          {rooms.map((r) => (
-            <option key={r.id} value={r.id}>Номер {r.roomNumber}</option>
-          ))}
-        </select>
-        <input
-          placeholder="Поиск гостя по имени"
-          value={guestSearch}
-          onChange={(e) => setGuestSearch(e.target.value)}
-        />
-        <select value={guestId} onChange={(e) => setGuestId(e.target.value)}>
-          {guests.map((g) => (
-            <option key={g.id} value={g.id}>{g.fullName}</option>
-          ))}
-        </select>
-        <input type="date" value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} required />
-        <input type="date" value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} required />
-        <input type="number" min="1" value={guestsCount} onChange={(e) => setGuestsCount(e.target.value)} />
-        <button type="button" onClick={calculate}>Рассчитать цену</button>
-        <button type="submit">Забронировать</button>
+        <label className="field">
+          <span>{tr("Номер")}</span>
+          <Select value={roomId} onChange={(e) => setRoomId(e.target.value)}>
+            {rooms.map((r) => (
+              <option key={r.id} value={r.id}>{tr("Номер {n}", { n: r.roomNumber })}</option>
+            ))}
+          </Select>
+        </label>
+        <label className="field wide">
+          <span>{tr("Поиск гостя")}</span>
+          <input
+            placeholder={tr("Поиск гостя по имени")}
+            value={guestSearch}
+            onChange={(e) => setGuestSearch(e.target.value)}
+          />
+        </label>
+        <label className="field wide">
+          <span>{tr("Гость")}</span>
+          <Select value={guestId} onChange={(e) => setGuestId(e.target.value)}>
+            {guests.map((g) => (
+              <option key={g.id} value={g.id}>{g.fullName}</option>
+            ))}
+          </Select>
+        </label>
+        <label className="field">
+          <span>{tr("Заезд")}</span>
+          <input type="date" value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>{tr("Выезд")}</span>
+          <input type="date" value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>{tr("Гостей")}</span>
+          <Stepper value={guestsCount} onChange={(e) => setGuestsCount(e.target.value)} />
+        </label>
+        <button type="button" onClick={calculate}>{tr("Рассчитать цену")}</button>
+        <button type="submit">{tr("Забронировать")}</button>
       </form>
       {priceInfo && <p>{priceInfo}</p>}
 
@@ -194,25 +227,25 @@ export default function Reservations({ role }) {
       )}
 
       <div className="panel row">
-        <select
+        <Select
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value);
             setPage(1);
           }}
         >
-          <option value="">Все статусы</option>
-          {Object.keys(statusNames).map((s) => (
-            <option key={s} value={s}>{statusNames[s]}</option>
+          <option value="">{tr("Все статусы")}</option>
+          {statusKeys.map((s) => (
+            <option key={s} value={s}>{st(s)}</option>
           ))}
-        </select>
-        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>Назад</button>
-        <span>Страница {page} из {totalPages}</span>
-        <button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Вперёд</button>
+        </Select>
+        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Назад")}</button>
+        <span>{tr("Страница {page} из {total}", { page, total: totalPages })}</span>
+        <button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>{tr("Вперёд")}</button>
       </div>
 
       {reservations.length === 0 && !message && (
-        <p className="empty">Броней нет.</p>
+        <p className="empty">{tr("Броней нет.")}</p>
       )}
 
       <div className="cards">
@@ -221,41 +254,41 @@ export default function Reservations({ role }) {
             <div className="res-room">{r.roomNumber}</div>
             <div className="res-guest">
               <b>{r.guestName}</b>
-              <span>Бронь №{r.id}</span>
+              <span>{tr("Бронь №{id}", { id: r.id })}</span>
             </div>
             <div className="res-dates">
-              {r.checkInDate.slice(0, 10)} – {r.checkOutDate.slice(0, 10)}
+              {fmtDate(r.checkInDate)} – {fmtDate(r.checkOutDate)}
             </div>
             <div className="res-status">
-              <span className={"pill " + statusColors[r.status]}>{statusNames[r.status] || r.status}</span>
+              <span className={"pill " + statusColors[r.status]}>{st(r.status)}</span>
             </div>
             <div className="res-amount">{r.totalAmount}</div>
             <div className="res-actions">
-              <button onClick={() => setSelectedId(r.id)}>Подробнее</button>
+              <button onClick={() => setSelectedId(r.id)}>{tr("Подробнее")}</button>
               {r.status === "Pending" && (
                 <>
-                  <button className="main" onClick={() => changeStatus(r.id, "Confirmed")}>Подтвердить</button>
-                  <button onClick={() => changeStatus(r.id, "Cancelled")}>Отменить</button>
+                  <button className="main" onClick={() => changeStatus(r.id, "Confirmed")}>{tr("Подтвердить")}</button>
+                  <button onClick={() => changeStatus(r.id, "Cancelled")}>{tr("Отменить")}</button>
                 </>
               )}
               {r.status === "Confirmed" && (
                 <>
-                  <button className="main" onClick={() => changeStatus(r.id, "CheckedIn")}>Заселить</button>
-                  <button onClick={() => pay(r.id, "Cash")}>Оплата нал.</button>
-                  <button onClick={() => pay(r.id, "Card")}>Оплата картой</button>
-                  <button onClick={() => markNoShow(r.id)}>Не приехал</button>
-                  <button onClick={() => changeStatus(r.id, "Cancelled")}>Отменить</button>
+                  <button className="main" onClick={() => changeStatus(r.id, "CheckedIn")}>{tr("Заселить")}</button>
+                  <button onClick={() => pay(r.id, "Cash")}>{tr("Оплата нал.")}</button>
+                  <button onClick={() => pay(r.id, "Card")}>{tr("Оплата картой")}</button>
+                  <button onClick={() => markNoShow(r.id)}>{tr("Не приехал")}</button>
+                  <button onClick={() => changeStatus(r.id, "Cancelled")}>{tr("Отменить")}</button>
                 </>
               )}
               {r.status === "CheckedIn" && (
                 <>
-                  <button className="main" onClick={() => changeStatus(r.id, "CheckedOut")}>Выселить</button>
-                  <button onClick={() => pay(r.id, "Cash")}>Оплата нал.</button>
-                  <button onClick={() => pay(r.id, "Card")}>Оплата картой</button>
+                  <button className="main" onClick={() => changeStatus(r.id, "CheckedOut")}>{tr("Выселить")}</button>
+                  <button onClick={() => pay(r.id, "Cash")}>{tr("Оплата нал.")}</button>
+                  <button onClick={() => pay(r.id, "Card")}>{tr("Оплата картой")}</button>
                 </>
               )}
               {role === "Admin" && (r.status === "Pending" || r.status === "Cancelled") && (
-                <button onClick={() => remove(r.id)}>Удалить</button>
+                <button onClick={() => remove(r.id)}>{tr("Удалить")}</button>
               )}
             </div>
           </div>

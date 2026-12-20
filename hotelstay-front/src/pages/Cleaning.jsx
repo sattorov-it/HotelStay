@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
+import { useLang } from "../i18n.jsx";
 
 export default function Cleaning() {
+  const { tr } = useLang();
   const [rooms, setRooms] = useState([]);
   const [message, setMessage] = useState("");
 
@@ -24,11 +26,11 @@ export default function Cleaning() {
 
   return (
     <div>
-      <h2>Уборка</h2>
+      <h2>{tr("Уборка")}</h2>
       {message && <p className="message">{message}</p>}
 
       {rooms.length === 0 && !message && (
-        <p className="empty">Все номера убраны.</p>
+        <p className="empty">{tr("Все номера убраны.")}</p>
       )}
 
       <div className="rooms">
@@ -36,8 +38,8 @@ export default function Cleaning() {
           <div className="room" key={r.id}>
             <div className="room-number">{r.roomNumber}</div>
             <div className="room-type">{r.roomTypeName}</div>
-            <div className="room-info">Этаж {r.floor}</div>
-            <button onClick={() => markClean(r.id)}>Убрано</button>
+            <div className="room-info">{tr("Этаж {n}", { n: r.floor })}</div>
+            <button onClick={() => markClean(r.id)}>{tr("Убрано")}</button>
           </div>
         ))}
       </div>

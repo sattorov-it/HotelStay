@@ -8,6 +8,7 @@ import Cleaning from "./pages/Cleaning.jsx";
 import Services from "./pages/Services.jsx";
 import Reports from "./pages/Reports.jsx";
 import GuestRooms from "./pages/GuestRooms.jsx";
+import { useLang, LangSwitch } from "./i18n.jsx";
 
 // с какой страницы начинать после входа
 function startPage(role) {
@@ -17,6 +18,7 @@ function startPage(role) {
 }
 
 export default function App() {
+  const { tr } = useLang();
   const [loggedIn, setLoggedIn] = useState(!!getToken());
   const role = getRole();
   const [page, setPage] = useState(startPage(role));
@@ -31,14 +33,14 @@ export default function App() {
 
   // пункты меню зависят от роли
   let items = [
-    ["rooms", "Номера"],
-    ["guests", "Гости"],
-    ["reservations", "Брони"],
-    ["services", "Услуги"],
-    ["reports", "Отчёты"],
+    ["rooms", tr("Номера")],
+    ["guests", tr("Гости")],
+    ["reservations", tr("Брони")],
+    ["services", tr("Услуги")],
+    ["reports", tr("Отчёты")],
   ];
-  if (role === "Housekeeper") items = [["cleaning", "Уборка"]];
-  if (role === "Guest") items = [["guest", "Номера"]];
+  if (role === "Housekeeper") items = [["cleaning", tr("Уборка")]];
+  if (role === "Guest") items = [["guest", tr("Номера")]];
 
   return (
     <div className="layout">
@@ -57,7 +59,8 @@ export default function App() {
         </nav>
 
         <div className="user">
-          <button className="logout" onClick={logout}>Выйти</button>
+          <button className="logout" onClick={logout}>{tr("Выйти")}</button>
+          <LangSwitch />
           <span className="avatar-me">{role ? role[0] : "?"}</span>
         </div>
       </header>
