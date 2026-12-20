@@ -415,6 +415,7 @@ const serverMessages = [
   ["Unknown status. Allowed: {list}", "Неизвестный статус.", "Ҳолати номаълум."],
   ["Use PUT /api/v1/reservations/{id}/no-show to mark a no-show.", "Отметьте «Не приехал» кнопкой в списке броней.", "«Наомад»-ро бо тугма дар рӯйхати брон қайд кунед."],
   ["Payment accepted.", "Оплата принята.", "Пардохт қабул шуд."],
+  ["Payments are accepted only for CheckedIn reservations.", "Оплатить можно только после заселения.", "Пардохтро танҳо баъд аз ҷойгиршавӣ кардан мумкин аст."],
   ["Amount must be greater than 0.", "Сумма должна быть больше 0.", "Маблағ бояд аз 0 зиёд бошад."],
   ["Amount exceeds the debt ({debt}).", "Сумма больше долга ({debt}).", "Маблағ аз қарз ({debt}) зиёд аст."],
   ["Unknown payment method. Allowed: {list}", "Неизвестный способ оплаты.", "Усули пардохти номаълум."],

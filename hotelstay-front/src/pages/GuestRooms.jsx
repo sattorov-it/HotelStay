@@ -25,10 +25,40 @@ export default function GuestRooms() {
   const [serviceId, setServiceId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [info, setInfo] = useState("");
+  const [invoices, setInvoices] = useState({}); // reservationId -> счёт (оплачено и долг)
 
   async function loadMine() {
     const res = await request("GET", "/v1/my/reservations");
-    if (res.ok) setMyReservations(res.data);
+    if (res.ok) {
+      setMyReservations(res.data);
+
+      // для заселённых броней берём счёт: сколько оплачено и какой долг
+      const map = {};
+      for (const r of res.data) {
+        if (r.status === "CheckedIn") {
+          const inv = await request("GET", "/v1/my/reservations/" + r.id + "/invoice");
+          if (inv.ok) map[r.id] = inv.data;
+        }
+      }
+      setInvoices(map);
+    }
+  }
+
+  async function pay(id, method) {
+    const amount = window.prompt(tr("Сумма оплаты"), invoices[id] ? invoices[id].debt : "");
+    if (!amount) return;
+    setMessage("");
+    setInfo("");
+    const res = await request("POST", "/v1/my/reservations/" + id + "/payments", {
+      amount: Number(amount),
+      method,
+    });
+    if (res.ok) {
+      setInfo(tr("Оплата принята."));
+      loadMine();
+    } else {
+      setMessage(res.message);
+    }
   }
 
   useEffect(() => {
@@ -140,6 +170,22 @@ export default function GuestRooms() {
             <div className="res-actions">
               {(r.status === "Pending" || r.status === "Confirmed") && (
                 <button onClick={() => cancel(r.id)}>{tr("Отменить")}</button>
+              )}
+              {r.status === "CheckedIn" && invoices[r.id] && (
+                <div className="pay-box">
+                  <span>
+                    {tr("Оплачено {paid} из {total}", { paid: invoices[r.id].paidAmount, total: invoices[r.id].totalAmount })}
+                  </span>
+                  {invoices[r.id].debt > 0 ? (
+                    <>
+                      <span className="pill bad">{tr("Долг: {sum}", { sum: invoices[r.id].debt })}</span>
+                      <button className="main" onClick={() => pay(r.id, "Card")}>{tr("Оплатить картой")}</button>
+                      <button onClick={() => pay(r.id, "Cash")}>{tr("Оплатить наличными")}</button>
+                    </>
+                  ) : (
+                    <span className="pill ok">{tr("Оплачено")}</span>
+                  )}
+                </div>
               )}
               {r.status === "CheckedIn" && services.length > 0 && (
                 <>

@@ -36,9 +36,19 @@ export default function Reservations({ role }) {
   const [guestsCount, setGuestsCount] = useState(1);
   const [priceInfo, setPriceInfo] = useState("");
 
+  // долги по броням: reservationId -> { debt, paidAmount }. Оплату вносит сам гость, сотрудник только смотрит
+  const [debts, setDebts] = useState({});
+
   async function loadReservations() {
     let url = "/v1/reservations/search?pageNumber=" + page + "&pageSize=10";
     if (statusFilter) url += "&status=" + statusFilter;
+    const debtRes = await request("GET", "/v1/reservations/debtors");
+    if (debtRes.ok) {
+      const map = {};
+      debtRes.data.forEach((d) => (map[d.reservationId] = d));
+      setDebts(map);
+    }
+
     const res = await request("GET", url);
     if (res.ok) {
       setReservations(res.data.items);
@@ -149,18 +159,6 @@ export default function Reservations({ role }) {
     else setMessage(res.message);
   }
 
-  async function pay(id, method) {
-    const amount = window.prompt(tr("Сумма оплаты"));
-    if (!amount) return;
-    setMessage("");
-    const res = await request("POST", "/v1/reservations/" + id + "/payments", {
-      amount: Number(amount),
-      method,
-    });
-    if (res.ok) loadReservations();
-    else setMessage(res.message);
-  }
-
   async function remove(id) {
     if (!window.confirm(tr("Удалить бронь?"))) return;
     setMessage("");
@@ -261,6 +259,12 @@ export default function Reservations({ role }) {
             </div>
             <div className="res-status">
               <span className={"pill " + statusColors[r.status]}>{st(r.status)}</span>
+              {debts[r.id] && (
+                <span className="pill bad pay-pill">{tr("Долг: {sum}", { sum: debts[r.id].debt })}</span>
+              )}
+              {!debts[r.id] && ["Confirmed", "CheckedIn", "CheckedOut"].includes(r.status) && (
+                <span className="pill ok pay-pill">{tr("Оплачено")}</span>
+              )}
             </div>
             <div className="res-amount">{r.totalAmount}</div>
             <div className="res-actions">
@@ -274,8 +278,6 @@ export default function Reservations({ role }) {
               {r.status === "Confirmed" && (
                 <>
                   <button className="main" onClick={() => changeStatus(r.id, "CheckedIn")}>{tr("Заселить")}</button>
-                  <button onClick={() => pay(r.id, "Cash")}>{tr("Оплата нал.")}</button>
-                  <button onClick={() => pay(r.id, "Card")}>{tr("Оплата картой")}</button>
                   <button onClick={() => markNoShow(r.id)}>{tr("Не приехал")}</button>
                   <button onClick={() => changeStatus(r.id, "Cancelled")}>{tr("Отменить")}</button>
                 </>
@@ -283,8 +285,6 @@ export default function Reservations({ role }) {
               {r.status === "CheckedIn" && (
                 <>
                   <button className="main" onClick={() => changeStatus(r.id, "CheckedOut")}>{tr("Выселить")}</button>
-                  <button onClick={() => pay(r.id, "Cash")}>{tr("Оплата нал.")}</button>
-                  <button onClick={() => pay(r.id, "Card")}>{tr("Оплата картой")}</button>
                 </>
               )}
               {role === "Admin" && (r.status === "Pending" || r.status === "Cancelled") && (

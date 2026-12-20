@@ -118,6 +118,33 @@ public class MyController(
             new UpdateReservationStatusDto { Status = "Cancelled" }));
     }
 
+    /// <summary>Счёт по своей брони: сколько оплачено и какой долг (когда гость заселён).</summary>
+    [HttpGet("reservations/{id:int}/invoice")]
+    [ProducesResponseType(typeof(ApiResponse<InvoiceDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyInvoice(int id)
+    {
+        if (!await IsMyReservationAsync(id))
+            return NotYours(id);
+
+        return ToResult(await reservationService.GetInvoiceAsync(id));
+    }
+
+    /// <summary>Оплата своей брони. Платит только заселённый гость, сумма не больше долга.</summary>
+    [HttpPost("reservations/{id:int}/payments")]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> PayMyReservation(int id, [FromBody] AddPaymentDto request)
+    {
+        if (!await IsMyReservationAsync(id))
+            return NotYours(id);
+
+        var reservation = await reservationService.GetByIdAsync(id);
+        if (reservation.Data == null || reservation.Data.Status != "CheckedIn")
+            return ToResult(new ApiResponse<string>(HttpStatusCode.BadRequest,
+                "Payments are accepted only for CheckedIn reservations."));
+
+        return ToResult(await reservationService.AddPaymentAsync(id, request));
+    }
+
     /// <summary>Заказ услуги в своей брони (только когда гость уже заселён).</summary>
     [HttpPost("reservations/{id:int}/services")]
     [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status200OK)]
