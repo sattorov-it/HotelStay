@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
+import { useLang } from "../i18n.jsx";
+import Select from "../Select.jsx";
+import Stepper from "../Stepper.jsx";
 
 export default function ReservationDetails({ id, rooms, onChanged, onClose }) {
+  const { tr, st } = useLang();
   const [r, setR] = useState(null);
   const [invoice, setInvoice] = useState(null);
   const [history, setHistory] = useState([]);
@@ -62,7 +66,7 @@ export default function ReservationDetails({ id, rooms, onChanged, onClose }) {
   }
 
   function changeQuantity(line) {
-    const value = window.prompt("Новое количество", line.quantity);
+    const value = window.prompt(tr("Новое количество"), line.quantity);
     if (!value) return;
     act("PUT", "/services/" + line.id, { quantity: Number(value) });
   }
@@ -70,7 +74,7 @@ export default function ReservationDetails({ id, rooms, onChanged, onClose }) {
   if (!r) {
     return (
       <div className="panel">
-        {message ? <p className="message">{message}</p> : <p>Загрузка...</p>}
+        {message ? <p className="message">{message}</p> : <p>{tr("Загрузка...")}</p>}
       </div>
     );
   }
@@ -81,22 +85,22 @@ export default function ReservationDetails({ id, rooms, onChanged, onClose }) {
   return (
     <div className="panel">
       <h3>
-        Бронь №{r.id}: номер {r.roomNumber}, {r.guestName}
+        {tr("Бронь №{id}: номер {room}, {guest}", { id: r.id, room: r.roomNumber, guest: r.guestName })}
       </h3>
       <p>
-        Статус: {r.status}. Сумма: {r.totalAmount}. Цена за ночь: {r.nightPrice}.
+        {tr("Статус: {status}. Сумма: {total}. Цена за ночь: {price}.", { status: st(r.status), total: r.totalAmount, price: r.nightPrice })}
       </p>
       {message && <p className="message">{message}</p>}
 
-      <h4>Услуги</h4>
-      {r.services.length === 0 && <p className="empty">Услуг нет.</p>}
+      <h4>{tr("Услуги")}</h4>
+      {r.services.length === 0 && <p className="empty">{tr("Услуг нет.")}</p>}
       {r.services.length > 0 && (
         <table>
           <thead>
             <tr>
-              <th>Услуга</th>
-              <th>Кол-во</th>
-              <th>Цена</th>
+              <th>{tr("Услуга")}</th>
+              <th>{tr("Кол-во")}</th>
+              <th>{tr("Цена")}</th>
               <th></th>
             </tr>
           </thead>
@@ -109,8 +113,8 @@ export default function ReservationDetails({ id, rooms, onChanged, onClose }) {
                 <td>
                   {r.status === "CheckedIn" && (
                     <>
-                      <button onClick={() => changeQuantity(s)}>Изменить</button>{" "}
-                      <button onClick={() => act("DELETE", "/services/" + s.id)}>Убрать</button>
+                      <button onClick={() => changeQuantity(s)}>{tr("Изменить")}</button>{" "}
+                      <button onClick={() => act("DELETE", "/services/" + s.id)}>{tr("Убрать")}</button>
                     </>
                   )}
                 </td>
@@ -128,21 +132,21 @@ export default function ReservationDetails({ id, rooms, onChanged, onClose }) {
             act("POST", "/services", { serviceId: Number(serviceId), quantity: Number(quantity) });
           }}
         >
-          <select value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
+          <Select value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
             {services.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} ({s.price})
               </option>
             ))}
-          </select>
-          <input type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-          <button type="submit">Добавить услугу</button>
+          </Select>
+          <Stepper value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+          <button type="submit">{tr("Добавить услугу")}</button>
         </form>
       )}
 
       {canEditDates && (
         <>
-          <h4>Даты</h4>
+          <h4>{tr("Даты")}</h4>
           <form
             className="row"
             onSubmit={(e) => {
@@ -152,14 +156,14 @@ export default function ReservationDetails({ id, rooms, onChanged, onClose }) {
           >
             <input type="date" value={newIn} onChange={(e) => setNewIn(e.target.value)} required />
             <input type="date" value={newOut} onChange={(e) => setNewOut(e.target.value)} required />
-            <button type="submit">Изменить даты</button>
+            <button type="submit">{tr("Изменить даты")}</button>
           </form>
         </>
       )}
 
       {canChangeRoom && (
         <>
-          <h4>Переселить в другой номер</h4>
+          <h4>{tr("Переселить в другой номер")}</h4>
           <form
             className="row"
             onSubmit={(e) => {
@@ -167,39 +171,40 @@ export default function ReservationDetails({ id, rooms, onChanged, onClose }) {
               act("PUT", "/room", { roomId: Number(newRoomId) });
             }}
           >
-            <select value={newRoomId} onChange={(e) => setNewRoomId(e.target.value)} required>
-              <option value="">Выберите номер</option>
+            <Select value={newRoomId} onChange={(e) => setNewRoomId(e.target.value)} required>
+              <option value="">{tr("Выберите номер")}</option>
               {rooms.map((room) => (
                 <option key={room.id} value={room.id}>
-                  Номер {room.roomNumber}
+                  {tr("Номер {n}", { n: room.roomNumber })}
                 </option>
               ))}
-            </select>
-            <button type="submit">Переселить</button>
+            </Select>
+            <button type="submit">{tr("Переселить")}</button>
           </form>
         </>
       )}
 
       {invoice && (
         <>
-          <h4>Счёт</h4>
+          <h4>{tr("Счёт")}</h4>
           <p>
-            Проживание: {invoice.nights} ноч. x {invoice.nightPrice} = {invoice.roomsAmount}. Услуги:{" "}
-            {invoice.servicesAmount}. Всего: {invoice.totalAmount}. Оплачено: {invoice.paidAmount}. Долг:{" "}
-            {invoice.debt}.
+            {tr("Проживание: {nights} ноч. x {price} = {rooms}. Услуги: {services}. Всего: {total}. Оплачено: {paid}. Долг: {debt}.", {
+              nights: invoice.nights, price: invoice.nightPrice, rooms: invoice.roomsAmount, services: invoice.servicesAmount,
+              total: invoice.totalAmount, paid: invoice.paidAmount, debt: invoice.debt,
+            })}
           </p>
         </>
       )}
 
-      <h4>История статусов</h4>
+      <h4>{tr("История статусов")}</h4>
       {history.map((h, i) => (
         <div key={i}>
-          {h.status}: {h.changedBy}, {h.changedAt.slice(0, 16).replace("T", " ")}
+          {st(h.status)}: {h.changedBy}, {h.changedAt.slice(0, 16).replace("T", " ")}
         </div>
       ))}
 
       <p>
-        <button onClick={onClose}>Закрыть</button>
+        <button onClick={onClose}>{tr("Закрыть")}</button>
       </p>
     </div>
   );

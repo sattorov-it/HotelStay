@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
+import Stepper from "../Stepper.jsx";
+import { useLang } from "../i18n.jsx";
 
 function addDays(days) {
   const d = new Date();
@@ -8,6 +10,7 @@ function addDays(days) {
 }
 
 export default function GuestRooms() {
+  const { tr } = useLang();
   const [types, setTypes] = useState([]);
   const [rooms, setRooms] = useState(null);
   const [message, setMessage] = useState("");
@@ -42,45 +45,39 @@ export default function GuestRooms() {
 
   return (
     <div>
-      <h2>Номера отеля</h2>
+      <h2>{tr("Номера отеля")}</h2>
       {message && <p className="message">{message}</p>}
 
-      <h3>Типы номеров</h3>
-      {types.length === 0 && !message && <p className="empty">Типов номеров пока нет.</p>}
+      <h3>{tr("Типы номеров")}</h3>
+      {types.length === 0 && !message && <p className="empty">{tr("Типов номеров пока нет.")}</p>}
       <div className="rooms">
         {types.map((t) => (
           <div className="room" key={t.id}>
             <div className="room-type">{t.name}</div>
             <div className="room-info">{t.description}</div>
-            <div className="room-info">Мест: {t.capacity}</div>
-            <div className="room-number">{t.basePrice} за ночь</div>
+            <div className="room-info">{tr("Мест: {n}", { n: t.capacity })}</div>
+            <div className="room-number">{tr("{price} за ночь", { price: t.basePrice })}</div>
           </div>
         ))}
       </div>
 
-      <h3>Свободные номера на даты</h3>
+      <h3>{tr("Свободные номера на даты")}</h3>
       <form className="panel row" onSubmit={search}>
         <input type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} required />
         <input type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} required />
-        <input
-          type="number"
-          min="1"
-          value={guestsCount}
-          onChange={(e) => setGuestsCount(e.target.value)}
-          required
-        />
-        <button type="submit">Найти</button>
+        <Stepper value={guestsCount} onChange={(e) => setGuestsCount(e.target.value)} />
+        <button type="submit">{tr("Найти")}</button>
       </form>
 
-      {rooms && rooms.length === 0 && <p className="empty">На эти даты свободных номеров нет.</p>}
+      {rooms && rooms.length === 0 && <p className="empty">{tr("На эти даты свободных номеров нет.")}</p>}
       <div className="rooms">
         {rooms &&
           rooms.map((r) => (
             <div className="room" key={r.id}>
               <div className="room-number">{r.roomNumber}</div>
               <div className="room-type">{r.roomTypeName}</div>
-              <div className="room-info">Этаж {r.floor}, мест: {r.capacity}</div>
-              <div className="room-info">{r.basePrice} за ночь</div>
+              <div className="room-info">{tr("Этаж {floor}, мест: {n}", { floor: r.floor, n: r.capacity })}</div>
+              <div className="room-info">{tr("{price} за ночь", { price: r.basePrice })}</div>
             </div>
           ))}
       </div>

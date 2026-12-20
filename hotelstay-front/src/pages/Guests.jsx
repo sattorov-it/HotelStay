@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
+import { useLang } from "../i18n.jsx";
 
 export default function Guests({ role }) {
+  const { tr } = useLang();
   const [guests, setGuests] = useState([]);
   const [message, setMessage] = useState("");
 
@@ -61,7 +63,7 @@ export default function Guests({ role }) {
   }
 
   async function remove(id) {
-    if (!window.confirm("Удалить гостя?")) return;
+    if (!window.confirm(tr("Удалить гостя?"))) return;
     setMessage("");
     const res = await request("DELETE", "/v1/guests/" + id);
     if (res.ok) load();
@@ -70,33 +72,33 @@ export default function Guests({ role }) {
 
   return (
     <div>
-      <h2>Гости</h2>
+      <h2>{tr("Гости")}</h2>
       {message && <p className="message">{message}</p>}
 
       <form className="panel row" onSubmit={saveGuest}>
-        <input placeholder="ФИО" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
-        <input placeholder="Телефон" value={phone} onChange={(e) => setPhone(e.target.value)} required />
-        <input placeholder="Паспорт" value={passportNumber} onChange={(e) => setPassportNumber(e.target.value)} required />
-        <button type="submit">{editingId ? "Сохранить" : "Добавить"}</button>
-        {editingId && <button type="button" onClick={clearForm}>Отмена</button>}
+        <input placeholder={tr("ФИО")} value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+        <input placeholder={tr("Телефон")} value={phone} onChange={(e) => setPhone(e.target.value)} required />
+        <input placeholder={tr("Паспорт")} value={passportNumber} onChange={(e) => setPassportNumber(e.target.value)} required />
+        <button type="submit">{editingId ? tr("Сохранить") : tr("Добавить")}</button>
+        {editingId && <button type="button" onClick={clearForm}>{tr("Отмена")}</button>}
       </form>
 
       <div className="panel row">
         <input
-          placeholder="Поиск по имени"
+          placeholder={tr("Поиск по имени")}
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
             setPage(1);
           }}
         />
-        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>Назад</button>
-        <span>Страница {page} из {totalPages}</span>
-        <button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Вперёд</button>
+        <button disabled={page <= 1} onClick={() => setPage(page - 1)}>{tr("Назад")}</button>
+        <span>{tr("Страница {page} из {total}", { page, total: totalPages })}</span>
+        <button disabled={page >= totalPages} onClick={() => setPage(page + 1)}>{tr("Вперёд")}</button>
       </div>
 
       {guests.length === 0 && !message && (
-        <p className="empty">Гостей нет.</p>
+        <p className="empty">{tr("Гостей нет.")}</p>
       )}
 
       <div className="cards">
@@ -105,12 +107,12 @@ export default function Guests({ role }) {
             <div className="res-room round">{g.fullName[0]}</div>
             <div className="res-guest">
               <b>{g.fullName}</b>
-              <span>Паспорт: {g.passportNumber}</span>
+              <span>{tr("Паспорт: {n}", { n: g.passportNumber })}</span>
             </div>
             <div className="res-dates">{g.phone}</div>
             <div className="res-actions">
-              <button onClick={() => startEdit(g)}>Изменить</button>
-              {role === "Admin" && <button onClick={() => remove(g.id)}>Удалить</button>}
+              <button onClick={() => startEdit(g)}>{tr("Изменить")}</button>
+              {role === "Admin" && <button onClick={() => remove(g.id)}>{tr("Удалить")}</button>}
             </div>
           </div>
         ))}

@@ -1,3 +1,5 @@
+import { translateMessage } from "./i18n.jsx";
+
 // Адрес бэкенда: dotnet run (http) -> 5287, Docker -> 8080
 // для Docker создай файл .env с строкой VITE_API_URL=http://localhost:8080/api
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5287/api";
@@ -51,12 +53,11 @@ export async function request(method, url, body) {
       window.location.reload();
     }
 
-    let message = json?.message;
-    if (!message && res.status === 401) message = "Нужно войти";
-    if (!message && res.status === 403) message = "Нет доступа для вашей роли";
+    // все ответы сервера показываем на выбранном языке
+    const message = translateMessage(json?.message, res.status);
 
     return { ok: res.ok, status: res.status, message, data: json?.data, json };
   } catch {
-    return { ok: false, status: 0, message: "Нет связи с сервером. Запущен ли бэкенд?" };
+    return { ok: false, status: 0, message: translateMessage("", 0) };
   }
 }

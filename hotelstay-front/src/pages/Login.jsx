@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { request, setToken } from "../api";
+import { useLang, LangSwitch } from "../i18n.jsx";
 
 export default function Login({ onLogin }) {
+  const { tr } = useLang();
   // login (вход) или register (регистрация гостя)
   const [mode, setMode] = useState("login");
   const [login, setLogin] = useState("");
@@ -22,7 +24,7 @@ export default function Login({ onLogin }) {
       setToken(res.data.token);
       onLogin();
     } else {
-      setMessage(res.message || "Ошибка входа");
+      setMessage(res.message || tr("Ошибка входа"));
     }
   }
 
@@ -36,7 +38,7 @@ export default function Login({ onLogin }) {
         // сразу входим под новым аккаунтом
         await doLogin(phone, password);
       } else {
-        setMessage(res.message || "Ошибка регистрации");
+        setMessage(res.message || tr("Ошибка регистрации"));
       }
       return;
     }
@@ -45,16 +47,17 @@ export default function Login({ onLogin }) {
   }
 
   const titles = {
-    login: "Вход",
-    register: "Регистрация гостя",
+    login: tr("Вход"),
+    register: tr("Регистрация гостя"),
   };
 
   return (
     <div className="login-page">
+      <div className="login-lang"><LangSwitch /></div>
       <div className="login-side">
         <div className="door-plate">101</div>
         <h1>HotelStay</h1>
-        <p>Номера, гости и брони в одном месте.</p>
+        <p>{tr("Номера, гости и брони в одном месте.")}</p>
       </div>
 
       <div className="login">
@@ -64,7 +67,7 @@ export default function Login({ onLogin }) {
         {mode === "login" && (
           <input
             type="tel"
-            placeholder="Телефон"
+            placeholder={tr("Телефон")}
             value={login}
             onChange={(e) => setLogin(e.target.value)}
             required
@@ -73,14 +76,14 @@ export default function Login({ onLogin }) {
         {mode === "register" && (
           <>
             <input
-              placeholder="Имя"
+              placeholder={tr("Имя")}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
             />
             <input
               type="tel"
-              placeholder="Телефон, например +992901234567"
+              placeholder={tr("Телефон, например +992901234567")}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               required
@@ -89,19 +92,17 @@ export default function Login({ onLogin }) {
         )}
         <input
           type="password"
-          placeholder="Пароль"
+          placeholder={tr("Пароль")}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
         {mode === "register" && (
-          <p className="hint">
-            Пароль: минимум 6 символов, заглавная и строчная буква, цифра и один спецсимвол (например !).
-          </p>
+          <p className="hint">{tr("Пароль: минимум 6 символов, заглавная и строчная буква, цифра и один спецсимвол (например !).")}</p>
         )}
         <button type="submit">
-          {mode === "login" && "Войти"}
-          {mode === "register" && "Зарегистрироваться"}
+          {mode === "login" && tr("Войти")}
+          {mode === "register" && tr("Зарегистрироваться")}
         </button>
       </form>
 
@@ -110,11 +111,11 @@ export default function Login({ onLogin }) {
       <p>
         {mode === "login" && (
           <>
-            <a href="#" onClick={(e) => { e.preventDefault(); goTo("register"); }}>Нет аккаунта? Зарегистрироваться как гость</a>
+            <a href="#" onClick={(e) => { e.preventDefault(); goTo("register"); }}>{tr("Нет аккаунта? Зарегистрироваться как гость")}</a>
           </>
         )}
         {mode !== "login" && (
-          <a href="#" onClick={(e) => { e.preventDefault(); goTo("login"); }}>Назад ко входу</a>
+          <a href="#" onClick={(e) => { e.preventDefault(); goTo("login"); }}>{tr("Назад ко входу")}</a>
         )}
       </p>
       </div>

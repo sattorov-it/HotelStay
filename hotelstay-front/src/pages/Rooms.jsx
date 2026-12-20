@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
+import { useLang } from "../i18n.jsx";
+import Select from "../Select.jsx";
 
 export default function Rooms({ role }) {
+  const { tr } = useLang();
   const [rooms, setRooms] = useState([]);
   const [types, setTypes] = useState([]);
   const [message, setMessage] = useState("");
@@ -56,7 +59,7 @@ export default function Rooms({ role }) {
 
   // удаление номера без броней (только Admin)
   async function removeRoom(id) {
-    if (!window.confirm("Удалить номер?")) return;
+    if (!window.confirm(tr("Удалить номер?"))) return;
     setMessage("");
     const res = await request("DELETE", "/v1/rooms/" + id);
     if (res.ok) load();
@@ -65,32 +68,32 @@ export default function Rooms({ role }) {
 
   return (
     <div>
-      <h2>Номера</h2>
+      <h2>{tr("Номера")}</h2>
       {message && <p className="message">{message}</p>}
 
       <form className="panel row" onSubmit={addRoom}>
         <input
-          placeholder="Номер комнаты"
+          placeholder={tr("Номер комнаты")}
           value={roomNumber}
           onChange={(e) => setRoomNumber(e.target.value)}
           required
         />
-        <select value={roomTypeId} onChange={(e) => setRoomTypeId(e.target.value)}>
+        <Select value={roomTypeId} onChange={(e) => setRoomTypeId(e.target.value)}>
           {types.map((t) => (
             <option key={t.id} value={t.id}>{t.name}</option>
           ))}
-        </select>
+        </Select>
         <input
           type="number"
-          placeholder="Этаж"
+          placeholder={tr("Этаж")}
           value={floor}
           onChange={(e) => setFloor(e.target.value)}
         />
-        <button type="submit">Добавить</button>
+        <button type="submit">{tr("Добавить")}</button>
       </form>
 
       {rooms.length === 0 && !message && (
-        <p className="empty">Номеров пока нет. Добавьте первый в форме выше.</p>
+        <p className="empty">{tr("Номеров пока нет. Добавьте первый в форме выше.")}</p>
       )}
 
       <div className="rooms">
@@ -99,16 +102,16 @@ export default function Rooms({ role }) {
             <div className="room-number">{r.roomNumber}</div>
             <div className="room-type">{r.roomTypeName}</div>
             <div className="room-info">
-              Этаж {r.floor} · мест: {r.capacity}
+              {tr("Этаж {floor} · мест: {n}", { floor: r.floor, n: r.capacity })}
             </div>
-            <div className="room-price">{r.basePrice} <span>за ночь</span></div>
+            <div className="room-price">{r.basePrice} <span>{tr("за ночь")}</span></div>
             <div className="badges">
-              {r.needsCleaning && <span className="pill warn">Нужна уборка</span>}
-              {!r.isActive && <span className="pill gray">Не активен</span>}
-              {r.isActive && !r.needsCleaning && <span className="pill ok">Готов</span>}
+              {r.needsCleaning && <span className="pill warn">{tr("Нужна уборка")}</span>}
+              {!r.isActive && <span className="pill gray">{tr("Не активен")}</span>}
+              {r.isActive && !r.needsCleaning && <span className="pill ok">{tr("Готов")}</span>}
             </div>
-            <button onClick={() => toggleActive(r)}>{r.isActive ? "Отключить" : "Включить"}</button>
-            {role === "Admin" && <button onClick={() => removeRoom(r.id)}>Удалить</button>}
+            <button onClick={() => toggleActive(r)}>{r.isActive ? tr("Отключить") : tr("Включить")}</button>
+            {role === "Admin" && <button onClick={() => removeRoom(r.id)}>{tr("Удалить")}</button>}
           </div>
         ))}
       </div>

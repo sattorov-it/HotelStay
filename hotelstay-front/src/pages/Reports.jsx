@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
+import { useLang } from "../i18n.jsx";
+import Select from "../Select.jsx";
 
 function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
 export default function Reports({ role }) {
+  const { tr, st } = useLang();
   const [message, setMessage] = useState("");
   const [date, setDate] = useState(today());
 
@@ -38,8 +41,8 @@ export default function Reports({ role }) {
     const dep = await request("GET", "/v1/reservations/departures?date=" + date);
     if (dep.ok) setDepartures(dep.data);
 
-    const st = await request("GET", "/v1/rooms/statuses?date=" + date);
-    if (st.ok) setStatuses(st.data);
+    const stat = await request("GET", "/v1/rooms/statuses?date=" + date);
+    if (stat.ok) setStatuses(stat.data);
   }
 
   async function loadOther() {
@@ -70,7 +73,7 @@ export default function Reports({ role }) {
   }
 
   async function changeTypePrice(t) {
-    const value = window.prompt("Новая цена за ночь для " + t.name, t.basePrice);
+    const value = window.prompt(tr("Новая цена за ночь для {name}", { name: t.name }), t.basePrice);
     if (!value) return;
     setMessage("");
     const res = await request("PUT", "/v1/rooms/types/" + t.id, {
@@ -91,7 +94,7 @@ export default function Reports({ role }) {
 
   return (
     <div>
-      <h2>Отчёты</h2>
+      <h2>{tr("Отчёты")}</h2>
       {message && <p className="message">{message}</p>}
 
       <div className="panel row">
@@ -100,33 +103,34 @@ export default function Reports({ role }) {
 
       {occupancy && (
         <p>
-          Загрузка на {date}: занято {occupancy.occupiedRooms} из {occupancy.totalRooms} номеров (
-          {occupancy.occupancyPercent}%)
+          {tr("Загрузка на {date}: занято {busy} из {all} номеров ({percent}%)", {
+            date, busy: occupancy.occupiedRooms, all: occupancy.totalRooms, percent: occupancy.occupancyPercent,
+          })}
         </p>
       )}
 
-      <h3>Заезды на {date}</h3>
-      {arrivals.length === 0 && <p className="empty">Нет.</p>}
+      <h3>{tr("Заезды на {date}", { date })}</h3>
+      {arrivals.length === 0 && <p className="empty">{tr("Нет.")}</p>}
       {arrivals.map((r) => (
-        <div key={r.id}>Номер {r.roomNumber}: {r.guestName} ({r.status})</div>
+        <div key={r.id}>{tr("Номер {n}", { n: r.roomNumber })}: {r.guestName} ({st(r.status)})</div>
       ))}
 
-      <h3>Выезды на {date}</h3>
-      {departures.length === 0 && <p className="empty">Нет.</p>}
+      <h3>{tr("Выезды на {date}", { date })}</h3>
+      {departures.length === 0 && <p className="empty">{tr("Нет.")}</p>}
       {departures.map((r) => (
-        <div key={r.id}>Номер {r.roomNumber}: {r.guestName}</div>
+        <div key={r.id}>{tr("Номер {n}", { n: r.roomNumber })}: {r.guestName}</div>
       ))}
 
-      <h3>Состояние номеров на {date}</h3>
+      <h3>{tr("Состояние номеров на {date}", { date })}</h3>
       <div className="panel table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Номер</th>
-              <th>Этаж</th>
-              <th>Состояние</th>
-              <th>Гость</th>
-              <th>Уборка</th>
+              <th>{tr("Номер")}</th>
+              <th>{tr("Этаж")}</th>
+              <th>{tr("Состояние")}</th>
+              <th>{tr("Гость")}</th>
+              <th>{tr("Уборка")}</th>
             </tr>
           </thead>
           <tbody>
@@ -134,40 +138,43 @@ export default function Reports({ role }) {
               <tr key={s.roomId}>
                 <td>{s.roomNumber}</td>
                 <td>{s.floor}</td>
-                <td>{s.status}</td>
+                <td>{st(s.status)}</td>
                 <td>{s.guestName}</td>
-                <td>{s.needsCleaning ? "нужна" : ""}</td>
+                <td>{s.needsCleaning ? tr("нужна") : ""}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      <h3>Должники</h3>
-      {debtors.length === 0 && <p className="empty">Долгов нет.</p>}
+      <h3>{tr("Должники")}</h3>
+      {debtors.length === 0 && <p className="empty">{tr("Долгов нет.")}</p>}
       {debtors.map((d) => (
         <div key={d.reservationId}>
-          Бронь №{d.reservationId}, номер {d.roomNumber}, {d.guestName} ({d.phone}): долг {d.debt} из {d.totalAmount}
+          {tr("Бронь №{id}, номер {room}, {guest} ({phone}): долг {debt} из {total}", {
+            id: d.reservationId, room: d.roomNumber, guest: d.guestName, phone: d.phone, debt: d.debt, total: d.totalAmount,
+          })}
         </div>
       ))}
 
       {role === "Manager" && (
         <>
-          <h3>Выручка и услуги за период</h3>
+          <h3>{tr("Выручка и услуги за период")}</h3>
           <form className="panel row" onSubmit={loadRevenue}>
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} required />
-            <button type="submit">Показать</button>
+            <button type="submit">{tr("Показать")}</button>
           </form>
           {revenue && (
             <p>
-              Выселений: {revenue.totalReservations}. Проживание: {revenue.roomsRevenue}. Услуги:{" "}
-              {revenue.servicesRevenue}. Всего: {revenue.totalRevenue}.
+              {tr("Выселений: {count}. Проживание: {rooms}. Услуги: {services}. Всего: {total}.", {
+                count: revenue.totalReservations, rooms: revenue.roomsRevenue, services: revenue.servicesRevenue, total: revenue.totalRevenue,
+              })}
             </p>
           )}
           {popular.map((p) => (
             <div key={p.serviceId}>
-              {p.name}: заказано {p.totalQuantity}, выручка {p.revenue}
+              {p.name}: {tr("заказано {count}, выручка {sum}", { count: p.totalQuantity, sum: p.revenue })}
             </div>
           ))}
         </>
@@ -175,29 +182,29 @@ export default function Reports({ role }) {
 
       {role === "Admin" && (
         <>
-          <h3>Типы номеров</h3>
+          <h3>{tr("Типы номеров")}</h3>
           {types.map((t) => (
             <div key={t.id}>
-              {t.name}: {t.basePrice} за ночь, мест: {t.capacity}{" "}
-              <button onClick={() => changeTypePrice(t)}>Изменить цену</button>
+              {t.name}: {tr("{price} за ночь, мест: {n}", { price: t.basePrice, n: t.capacity })}{" "}
+              <button onClick={() => changeTypePrice(t)}>{tr("Изменить цену")}</button>
             </div>
           ))}
 
-          <h3>Роль сотрудника</h3>
+          <h3>{tr("Роль сотрудника")}</h3>
           <form className="panel row" onSubmit={assignRole}>
             <input
               type="tel"
-              placeholder="Телефон сотрудника"
+              placeholder={tr("Телефон сотрудника")}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               required
             />
-            <select value={newRole} onChange={(e) => setNewRole(e.target.value)}>
+            <Select value={newRole} onChange={(e) => setNewRole(e.target.value)}>
               <option value="Admin">Admin</option>
               <option value="Manager">Manager</option>
               <option value="Housekeeper">Housekeeper</option>
-            </select>
-            <button type="submit">Назначить</button>
+            </Select>
+            <button type="submit">{tr("Назначить")}</button>
           </form>
           {roleMessage && <p className="message">{roleMessage}</p>}
         </>
