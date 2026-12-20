@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { getToken, setToken, getRole } from "./api";
 import Login from "./pages/Login.jsx";
 import Rooms from "./pages/Rooms.jsx";
@@ -8,41 +8,10 @@ import Cleaning from "./pages/Cleaning.jsx";
 import Services from "./pages/Services.jsx";
 import Reports from "./pages/Reports.jsx";
 
-const themes = [
-  ["classic", "Классика"],
-  ["brutal", "Бруталь"],
-  ["deco", "Гранд-отель"],
-  ["ledger", "Журнал"],
-  ["night", "Ночь"],
-  ["lagoon", "Лагуна"],
-  ["swiss", "Швейцария"],
-  ["sunset", "Закат"],
-  ["atlas", "Атлас"],
-  ["tower", "Башня"],
-];
-
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(!!getToken());
   const role = getRole();
   const [page, setPage] = useState(role === "Housekeeper" ? "cleaning" : "rooms");
-  const [theme, setTheme] = useState(localStorage.getItem("theme") || "classic");
-
-  // тема хранится в атрибуте data-theme на <html>
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("theme", theme);
-  }, [theme]);
-
-  const picker = (
-    <div className="theme-picker">
-      {themes.map(([id, name]) => (
-        <button key={id} className={theme === id ? "on" : ""} onClick={() => setTheme(id)}>
-          {name}
-        </button>
-      ))}
-    </div>
-  );
-
   function logout() {
     setToken(null);
     setLoggedIn(false);
@@ -52,7 +21,6 @@ export default function App() {
     return (
       <>
         <Login onLogin={() => { setPage(getRole() === "Housekeeper" ? "cleaning" : "rooms"); setLoggedIn(true); }} />
-        {picker}
       </>
     );
   }
@@ -96,7 +64,7 @@ export default function App() {
       </aside>
 
       <main className="content">
-        {page === "rooms" && <Rooms theme={theme} role={role} />}
+        {page === "rooms" && <Rooms role={role} />}
         {page === "guests" && <Guests role={role} />}
         {page === "reservations" && <Reservations role={role} />}
         {page === "cleaning" && <Cleaning />}
@@ -104,7 +72,6 @@ export default function App() {
         {page === "reports" && <Reports role={role} />}
       </main>
     </div>
-    {picker}
     </>
   );
 }

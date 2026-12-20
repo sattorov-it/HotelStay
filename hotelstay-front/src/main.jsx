@@ -11,6 +11,5 @@ import "@fontsource/jost/500.css";
 import "@fontsource/pt-mono/400.css";
 import App from "./App.jsx";
 import "./App.css";
-import "./themes.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />);
