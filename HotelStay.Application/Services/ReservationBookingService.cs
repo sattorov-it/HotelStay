@@ -553,8 +553,12 @@ public class ReservationBookingService(
                 return Fail(HttpStatusCode.BadRequest, "Payments are accepted only for Confirmed and CheckedIn reservations.");
 
             var debt = r.TotalAmount - Paid(r);
-            if (amount > debt)
-                return Fail(HttpStatusCode.BadRequest, $"Amount exceeds the debt ({debt}).");
+            if (debt <= 0)
+                return Fail(HttpStatusCode.BadRequest, "Reservation is already paid.");
+
+            // платить можно только ровно сумму долга: ни больше, ни меньше
+            if (amount != debt)
+                return Fail(HttpStatusCode.BadRequest, $"Payment must be exactly equal to the debt ({debt}).");
 
             r.Payments.Add(new Payment { Amount = amount, Method = method });
             await reservations.SaveChangesAsync();

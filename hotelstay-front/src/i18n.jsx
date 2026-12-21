@@ -488,6 +488,8 @@ const serverMessages = [
   ["Payments are accepted only for CheckedIn reservations.", "Оплатить можно только после заселения.", "Пардохтро танҳо баъд аз ҷойгиршавӣ кардан мумкин аст."],
   ["Amount must be greater than 0.", "Сумма должна быть больше 0.", "Маблағ бояд аз 0 зиёд бошад."],
   ["Amount exceeds the debt ({debt}).", "Сумма больше долга ({debt}).", "Маблағ аз қарз ({debt}) зиёд аст."],
+  ["Payment must be exactly equal to the debt ({debt}).", "Оплата должна быть ровно равна долгу ({debt}).", "Пардохт бояд айнан ба қарз ({debt}) баробар бошад."],
+  ["Reservation is already paid.", "Бронь уже оплачена.", "Брон аллакай пардохт шудааст."],
   ["Unknown payment method. Allowed: {list}", "Неизвестный способ оплаты.", "Усули пардохти номаълум."],
   ["Payments are accepted only for Confirmed and CheckedIn reservations.", "Оплату можно принять только по подтверждённой или заселённой брони.", "Пардохтро танҳо барои брони тасдиқшуда ё ҷойгиршуда қабул кардан мумкин аст."],
   ["Room is already booked for the selected dates.", "Номер уже занят на выбранные даты.", "Ҳуҷра дар санаҳои интихобшуда банд аст."],

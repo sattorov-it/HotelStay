@@ -129,7 +129,7 @@ public class MyController(
         return ToResult(await reservationService.GetInvoiceAsync(id));
     }
 
-    /// <summary>Оплата своей брони. Платит только заселённый гость, сумма не больше долга.</summary>
+    /// <summary>Оплата своей брони. Платит только заселённый гость, сумма строго равна долгу.</summary>
     [HttpPost("reservations/{id:int}/payments")]
     [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status200OK)]
     public async Task<IActionResult> PayMyReservation(int id, [FromBody] AddPaymentDto request)
