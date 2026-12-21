@@ -324,3 +324,15 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 .res-actions button, .rc-btn { border-radius: 999px; }
 .res-actions button:not(.main) { background: var(--navy); color: #fff; border-color: var(--navy); }
 .room.occupied, .room.reserved { box-shadow: 0 10px 30px -14px rgba(11, 27, 58, 0.25); }
+
+/* ---------- Выручка за период ---------- */
+.period-form { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 18px; }
+.period-dash { color: var(--muted); }
+.period-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+.period-item { background: var(--field); border-radius: 18px; padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; }
+.period-item small { color: var(--muted); font-weight: 600; }
+.period-item b { font-size: 28px; letter-spacing: -1px; }
+.period-item.total { background: var(--navy); }
+.period-item.total small { color: #b8c4db; }
+.period-item.total b { color: #fff; }
+@media (max-width: 800px) { .period-stats { grid-template-columns: 1fr 1fr; } }
