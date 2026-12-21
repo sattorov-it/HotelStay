@@ -336,3 +336,12 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-app
 .period-item.total small { color: #b8c4db; }
 .period-item.total b { color: #fff; }
 @media (max-width: 800px) { .period-stats { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- Дополнительные экраны ---------- */
+.sub-title { margin: 22px 0 10px; }
+.guest-stats { flex-basis: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.guest-stats div { background: #fff; border: 1px solid #e2e8f2; border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; }
+.guest-stats small { color: var(--muted); font-weight: 600; }
+.guest-stats b { font-size: 20px; }
+.free-list { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+@media (max-width: 800px) { .guest-stats { grid-template-columns: 1fr 1fr; } }
