@@ -31,6 +31,7 @@ export default function Reports({ role }) {
   const [to, setTo] = useState(today());
   const [revenue, setRevenue] = useState(null);
   const [popular, setPopular] = useState([]);
+  const [periodPopular, setPeriodPopular] = useState([]);
 
   const [phone, setPhone] = useState("");
   const [newRole, setNewRole] = useState("Manager");
@@ -96,17 +97,18 @@ export default function Reports({ role }) {
 
   useEffect(() => {
     loadOther();
+    if (role === "Manager") loadRevenue();
   }, []);
 
   async function loadRevenue(e) {
-    e.preventDefault();
+    if (e) e.preventDefault();
     setMessage("");
     const res = await request("GET", "/v1/reservations/revenue?from=" + from + "&to=" + to);
     if (res.ok) setRevenue(res.data);
     else setMessage(res.message);
 
     const pop = await request("GET", "/v1/services/popular?from=" + from + "&to=" + to);
-    if (pop.ok) setPopular(pop.data);
+    if (pop.ok) setPeriodPopular(pop.data);
   }
 
   async function changeTypePrice(t) {
@@ -277,26 +279,45 @@ export default function Reports({ role }) {
       </div>
 
       {role === "Manager" && (
-        <>
-          <h3>{tr("Выручка и услуги за период")}</h3>
-          <form className="panel row" onSubmit={loadRevenue}>
+        <div className="dash-card">
+          <div className="dash-title">
+            <b>{tr("Выручка и услуги за период")}</b>
+          </div>
+          <form className="period-form" onSubmit={loadRevenue}>
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />
+            <span className="period-dash">–</span>
             <input type="date" value={to} onChange={(e) => setTo(e.target.value)} required />
             <button type="submit">{tr("Показать")}</button>
           </form>
           {revenue && (
-            <p>
-              {tr("Выселений: {count}. Проживание: {rooms}. Услуги: {services}. Всего: {total}.", {
-                count: revenue.totalReservations, rooms: revenue.roomsRevenue, services: revenue.servicesRevenue, total: revenue.totalRevenue,
-              })}
-            </p>
+            <div className="period-stats">
+              <div className="period-item">
+                <small>{tr("Выселений")}</small>
+                <b>{revenue.totalReservations}</b>
+              </div>
+              <div className="period-item">
+                <small>{tr("Проживание")}</small>
+                <b>{revenue.roomsRevenue}</b>
+              </div>
+              <div className="period-item">
+                <small>{tr("Услуги")}</small>
+                <b>{revenue.servicesRevenue}</b>
+              </div>
+              <div className="period-item total">
+                <small>{tr("Всего")}</small>
+                <b>{revenue.totalRevenue}</b>
+              </div>
+            </div>
           )}
-          {popular.map((p) => (
-            <div key={p.serviceId}>
-              {p.name}: {tr("заказано {count}, выручка {sum}", { count: p.totalQuantity, sum: p.revenue })}
+          {periodPopular.length === 0 && <p className="empty">{tr("Нет данных.")}</p>}
+          {periodPopular.map((p) => (
+            <div className="bar-row" key={p.serviceId}>
+              <span className="bar-name">{p.name}</span>
+              <div className="bar"><i style={{ width: (Number(p.revenue) / Math.max(1, ...periodPopular.map((x) => Number(x.revenue) || 0))) * 100 + "%" }} /></div>
+              <span className="bar-num">{tr("заказано {count}, выручка {sum}", { count: p.totalQuantity, sum: p.revenue })}</span>
             </div>
           ))}
-        </>
+        </div>
       )}
 
       {role === "Admin" && (
