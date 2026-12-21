@@ -32,6 +32,8 @@ export default function Reports({ role }) {
   const [revenue, setRevenue] = useState(null);
   const [popular, setPopular] = useState([]);
   const [periodPopular, setPeriodPopular] = useState([]);
+  const [typeRevenue, setTypeRevenue] = useState([]);
+  const [current, setCurrent] = useState([]);
 
   const [phone, setPhone] = useState("");
   const [newRole, setNewRole] = useState("Manager");
@@ -88,6 +90,9 @@ export default function Reports({ role }) {
 
     const t = await request("GET", "/v1/rooms/types");
     if (t.ok) setTypes(t.data);
+
+    const cur = await request("GET", "/v1/reservations/current");
+    if (cur.ok) setCurrent(cur.data);
   }
 
   useEffect(() => {
@@ -109,6 +114,9 @@ export default function Reports({ role }) {
 
     const pop = await request("GET", "/v1/services/popular?from=" + from + "&to=" + to);
     if (pop.ok) setPeriodPopular(pop.data);
+
+    const byType = await request("GET", "/v1/reservations/revenue/room-types?from=" + from + "&to=" + to);
+    if (byType.ok) setTypeRevenue(byType.data);
   }
 
   async function changeTypePrice(t) {
@@ -278,6 +286,25 @@ export default function Reports({ role }) {
         })}
       </div>
 
+      <div className="dash-card">
+        <div className="dash-title">
+          <b>{tr("Сейчас в отеле")}</b>
+          <span>{tr("Гостей: {count}", { count: current.length })}</span>
+        </div>
+        {current.length === 0 && <p className="empty">{tr("Сейчас никто не проживает.")}</p>}
+        <div className="live">
+          {current.map((r) => (
+            <div className="live-row" key={r.id}>
+              <span className="dot in" />
+              <div>
+                <b>{tr("Номер {n}", { n: r.roomNumber })}: {r.guestName}</b>
+                <small>{fmtDate(r.checkInDate)} – {fmtDate(r.checkOutDate)}</small>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {role === "Manager" && (
         <div className="dash-card">
           <div className="dash-title">
@@ -315,6 +342,15 @@ export default function Reports({ role }) {
               <span className="bar-name">{p.name}</span>
               <div className="bar"><i style={{ width: (Number(p.revenue) / Math.max(1, ...periodPopular.map((x) => Number(x.revenue) || 0))) * 100 + "%" }} /></div>
               <span className="bar-num">{tr("заказано {count}, выручка {sum}", { count: p.totalQuantity, sum: p.revenue })}</span>
+            </div>
+          ))}
+          <h4 className="sub-title">{tr("Выручка по типам номеров")}</h4>
+          {typeRevenue.length === 0 && <p className="empty">{tr("Нет данных.")}</p>}
+          {typeRevenue.map((x) => (
+            <div className="bar-row" key={x.roomTypeId}>
+              <span className="bar-name">{x.roomTypeName}</span>
+              <div className="bar"><i style={{ width: (Number(x.roomsRevenue) / Math.max(1, ...typeRevenue.map((y) => Number(y.roomsRevenue) || 0))) * 100 + "%" }} /></div>
+              <span className="bar-num">{tr("броней {count}, ночей {nights}, выручка {sum}", { count: x.reservationsCount, nights: x.nights, sum: x.roomsRevenue })}</span>
             </div>
           ))}
         </div>

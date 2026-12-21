@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { request } from "../api";
 import { useLang, isoDate } from "../i18n.jsx";
 import Select from "../Select.jsx";
+import Stepper from "../Stepper.jsx";
 
 export default function Rooms({ role }) {
   const { tr, st } = useLang();
@@ -16,6 +17,23 @@ export default function Rooms({ role }) {
   // кто живёт или забронировал номер на выбранную дату (roomId -> { status, guestName })
   const [date, setDate] = useState(isoDate());
   const [busy, setBusy] = useState({});
+
+  // поиск свободных номеров на даты
+  const [freeFrom, setFreeFrom] = useState(isoDate());
+  const [freeTo, setFreeTo] = useState(isoDate(new Date(Date.now() + 86400000)));
+  const [freeGuests, setFreeGuests] = useState(1);
+  const [freeRooms, setFreeRooms] = useState(null);
+
+  async function findFree(e) {
+    e.preventDefault();
+    setMessage("");
+    const res = await request(
+      "GET",
+      "/v1/rooms/available?checkIn=" + freeFrom + "&checkOut=" + freeTo + "&guestsCount=" + freeGuests
+    );
+    if (res.ok) setFreeRooms(res.data);
+    else setMessage(res.message);
+  }
 
   async function load() {
     const res = await request("GET", "/v1/rooms");
@@ -102,6 +120,24 @@ export default function Rooms({ role }) {
         />
         <button type="submit">{tr("Добавить")}</button>
       </form>
+
+      <h3>{tr("Свободные номера на даты")}</h3>
+      <form className="panel row" onSubmit={findFree}>
+        <input type="date" value={freeFrom} onChange={(e) => setFreeFrom(e.target.value)} required />
+        <input type="date" value={freeTo} onChange={(e) => setFreeTo(e.target.value)} required />
+        <Stepper value={freeGuests} onChange={(e) => setFreeGuests(e.target.value)} />
+        <button type="submit">{tr("Найти")}</button>
+      </form>
+      {freeRooms && freeRooms.length === 0 && <p className="empty">{tr("Свободных номеров нет.")}</p>}
+      {freeRooms && freeRooms.length > 0 && (
+        <div className="free-list">
+          {freeRooms.map((r) => (
+            <span className="pill ok" key={r.id}>
+              {tr("Номер {n}", { n: r.roomNumber })} · {r.roomTypeName} · {r.basePrice}
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="legend">
         <label className="field">

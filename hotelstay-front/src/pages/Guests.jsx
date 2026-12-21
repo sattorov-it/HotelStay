@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
-import { useLang } from "../i18n.jsx";
+import { useLang, fmtDate } from "../i18n.jsx";
 
 export default function Guests({ role }) {
   const { tr } = useLang();
   const [guests, setGuests] = useState([]);
   const [message, setMessage] = useState("");
+  const [stats, setStats] = useState({});
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -62,6 +63,19 @@ export default function Guests({ role }) {
     }
   }
 
+  // показать или скрыть статистику гостя
+  async function toggleStats(id) {
+    if (stats[id]) {
+      const copy = { ...stats };
+      delete copy[id];
+      setStats(copy);
+      return;
+    }
+    const res = await request("GET", "/v1/guests/" + id + "/statistics");
+    if (res.ok) setStats({ ...stats, [id]: res.data });
+    else setMessage(res.message);
+  }
+
   async function remove(id) {
     if (!window.confirm(tr("Удалить гостя?"))) return;
     setMessage("");
@@ -111,9 +125,18 @@ export default function Guests({ role }) {
             </div>
             <div className="res-dates">{g.phone}</div>
             <div className="res-actions">
+              <button onClick={() => toggleStats(g.id)}>{tr("Статистика")}</button>
               <button onClick={() => startEdit(g)}>{tr("Изменить")}</button>
               {role === "Admin" && <button onClick={() => remove(g.id)}>{tr("Удалить")}</button>}
             </div>
+            {stats[g.id] && (
+              <div className="guest-stats">
+                <div><small>{tr("Проживаний")}</small><b>{stats[g.id].staysCount}</b></div>
+                <div><small>{tr("Ночей")}</small><b>{stats[g.id].totalNights}</b></div>
+                <div><small>{tr("Потрачено")}</small><b>{stats[g.id].totalSpent}</b></div>
+                <div><small>{tr("Последний выезд")}</small><b>{stats[g.id].lastCheckOutDate ? fmtDate(stats[g.id].lastCheckOutDate) : "—"}</b></div>
+              </div>
+            )}
           </div>
         ))}
       </div>
