@@ -10,9 +10,14 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Services;
 
-public class ServiceService(IServiceRepository serviceRepository, IMemoryCache memoryCache) : IServiceService
+public class ServiceService(
+    IServiceRepository serviceRepository,
+    IExtraRepository extraRepository,
+    ICurrentUserService currentUser,
+    IMemoryCache memoryCache) : IServiceService
 {
     private readonly IServiceRepository repository = serviceRepository;
+    private readonly IExtraRepository extras = extraRepository;
     private readonly IMemoryCache cache = memoryCache;
 
     public async Task<ApiResponse<List<ServiceDto>>> GetAllAsync()
@@ -46,10 +51,14 @@ public class ServiceService(IServiceRepository serviceRepository, IMemoryCache m
         if (request.Price <= 0)
             return new ApiResponse<string>(HttpStatusCode.BadRequest, "Price must be greater than 0.");
 
+        var oldPrice = service.Price;
         service.Name = request.Name.Trim();
         service.Price = request.Price;
         service.IsActive = request.IsActive;
         await repository.SaveChangesAsync();
+
+        if (oldPrice != request.Price)
+            await extras.AddAuditAsync(currentUser.UserName, "ServicePrice", id, $"{oldPrice} -> {request.Price}");
 
         cache.Remove(CacheKeys.Service(id));
         return new ApiResponse<string>(HttpStatusCode.OK, "Service updated.");

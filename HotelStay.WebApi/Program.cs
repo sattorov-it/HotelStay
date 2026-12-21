@@ -175,6 +175,14 @@ builder.Services.AddQuartz(q =>
         .ForJob(jobKey)
         .WithIdentity("ReportJob-trigger")
         .WithCronSchedule("0 0 2 * * ?", x => x.InTimeZone(dushanbe)));
+
+    var reminderKey = new JobKey(nameof(ReminderJob));
+    q.AddJob<ReminderJob>(opts => opts.WithIdentity(reminderKey));
+
+    q.AddTrigger(opts => opts
+        .ForJob(reminderKey)
+        .WithIdentity("ReminderJob-trigger")
+        .WithCronSchedule("0 0 9 * * ?", x => x.InTimeZone(dushanbe)));
 });
 
 builder.Services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);

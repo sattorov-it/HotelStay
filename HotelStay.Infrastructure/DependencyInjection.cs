@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<IGuestRepository, GuestRepository>();
         services.AddScoped<IReservationRepository, ReservationRepository>();
         services.AddScoped<IServiceRepository, ServiceRepository>();
+        services.AddScoped<IExtraRepository, ExtraRepository>();
 
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();

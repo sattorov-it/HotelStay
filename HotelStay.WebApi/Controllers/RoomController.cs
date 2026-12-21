@@ -16,9 +16,9 @@ public class RoomController(IRoomService roomService) : BaseApiController
 {
     private readonly IRoomService service = roomService;
 
-    /// <summary>Список всех номеров.</summary>
+    /// <summary>Список всех номеров. Доступен и горничной (для заявок на обслуживание).</summary>
     [HttpGet]
-    [Authorize(Roles = Roles.Staff)]
+    [Authorize(Roles = Roles.StaffAndHousekeeper)]
     [ProducesResponseType(typeof(ApiResponse<List<RoomDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll() => ToResult(await service.GetAllAsync());
 

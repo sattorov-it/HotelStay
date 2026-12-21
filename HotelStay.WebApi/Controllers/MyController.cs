@@ -20,6 +20,7 @@ public class MyController(
     IGuestService guestService,
     IReservationService reservationService,
     IServiceService serviceService,
+    IExtraService extraService,
     UserManager<AppUser> userManager) : BaseApiController
 {
     // Находим карточку гостя по телефону (телефон = логин). Если её нет, создаём.
@@ -154,5 +155,53 @@ public class MyController(
             return NotYours(id);
 
         return ToResult(await reservationService.AddServiceAsync(id, request));
+    }
+
+    /// <summary>Оставить отзыв о проживании: оценка 1-5 и комментарий, только после выезда.</summary>
+    [HttpPost("reservations/{id:int}/review")]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> AddMyReview(int id, [FromBody] CreateReviewDto request)
+    {
+        var guestId = await GetMyGuestIdAsync(false);
+        if (guestId == null || !await IsMyReservationAsync(id))
+            return NotYours(id);
+
+        return ToResult(await extraService.CreateReviewAsync(guestId.Value, id, request));
+    }
+
+    /// <summary>Мои отзывы.</summary>
+    [HttpGet("reviews")]
+    [ProducesResponseType(typeof(ApiResponse<List<ReviewDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyReviews()
+    {
+        var guestId = await GetMyGuestIdAsync(false);
+        if (guestId == null)
+            return ToResult(new ApiResponse<List<ReviewDto>>(HttpStatusCode.OK, "My reviews.", new List<ReviewDto>()));
+
+        return ToResult(await extraService.GetMyReviewsAsync(guestId.Value));
+    }
+
+    /// <summary>Мои уведомления (последние 30).</summary>
+    [HttpGet("notifications")]
+    [ProducesResponseType(typeof(ApiResponse<List<NotificationDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyNotifications()
+    {
+        var guestId = await GetMyGuestIdAsync(false);
+        if (guestId == null)
+            return ToResult(new ApiResponse<List<NotificationDto>>(HttpStatusCode.OK, "Notifications.", new List<NotificationDto>()));
+
+        return ToResult(await extraService.GetNotificationsAsync(guestId.Value));
+    }
+
+    /// <summary>Отметить все мои уведомления прочитанными.</summary>
+    [HttpPut("notifications/read")]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReadMyNotifications()
+    {
+        var guestId = await GetMyGuestIdAsync(false);
+        if (guestId == null)
+            return ToResult(new ApiResponse<string>(HttpStatusCode.OK, "Notifications marked as read."));
+
+        return ToResult(await extraService.MarkNotificationsReadAsync(guestId.Value));
     }
 }

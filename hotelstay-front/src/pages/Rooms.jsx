@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
-import { useLang, isoDate } from "../i18n.jsx";
+import { useLang, isoDate, fmtDate } from "../i18n.jsx";
 import Select from "../Select.jsx";
 import Stepper from "../Stepper.jsx";
 
@@ -17,6 +17,47 @@ export default function Rooms({ role }) {
   // кто живёт или забронировал номер на выбранную дату (roomId -> { status, guestName })
   const [date, setDate] = useState(isoDate());
   const [busy, setBusy] = useState({});
+
+  // блокировки номеров на даты (ремонт, закрытие)
+  const [blocks, setBlocks] = useState([]);
+  const [blockRoomId, setBlockRoomId] = useState("");
+  const [blockFrom, setBlockFrom] = useState(isoDate());
+  const [blockTo, setBlockTo] = useState(isoDate());
+  const [blockReason, setBlockReason] = useState("");
+
+  async function loadBlocks() {
+    const res = await request("GET", "/v1/room-blocks");
+    if (res.ok) setBlocks(res.data);
+  }
+
+  async function addBlock(e) {
+    e.preventDefault();
+    setMessage("");
+    const res = await request("POST", "/v1/room-blocks", {
+      roomId: Number(blockRoomId),
+      startDate: blockFrom,
+      endDate: blockTo,
+      reason: blockReason,
+    });
+    if (res.ok) {
+      setBlockReason("");
+      loadBlocks();
+      load();
+    } else {
+      setMessage(res.message);
+    }
+  }
+
+  async function removeBlock(id) {
+    setMessage("");
+    const res = await request("DELETE", "/v1/room-blocks/" + id);
+    if (res.ok) {
+      loadBlocks();
+      load();
+    } else {
+      setMessage(res.message);
+    }
+  }
 
   // поиск свободных номеров на даты
   const [freeFrom, setFreeFrom] = useState(isoDate());
@@ -39,6 +80,8 @@ export default function Rooms({ role }) {
     const res = await request("GET", "/v1/rooms");
     if (res.ok) setRooms(res.data);
     else setMessage(res.message);
+
+    loadBlocks();
 
     const statuses = await request("GET", "/v1/rooms/statuses?date=" + date);
     if (statuses.ok) {
@@ -121,6 +164,30 @@ export default function Rooms({ role }) {
         <button type="submit">{tr("Добавить")}</button>
       </form>
 
+      <h3>{tr("Блокировка номера на даты")}</h3>
+      <form className="panel row" onSubmit={addBlock}>
+        <Select value={blockRoomId} onChange={(e) => setBlockRoomId(e.target.value)} required>
+          <option value="">{tr("Выберите номер")}</option>
+          {rooms.map((r) => (
+            <option key={r.id} value={r.id}>{tr("Номер {n}", { n: r.roomNumber })}</option>
+          ))}
+        </Select>
+        <input type="date" value={blockFrom} onChange={(e) => setBlockFrom(e.target.value)} required />
+        <input type="date" value={blockTo} onChange={(e) => setBlockTo(e.target.value)} required />
+        <input placeholder={tr("Причина (ремонт и т.д.)")} value={blockReason} onChange={(e) => setBlockReason(e.target.value)} required />
+        <button type="submit">{tr("Заблокировать")}</button>
+      </form>
+      {blocks.length > 0 && (
+        <div className="free-list">
+          {blocks.map((b) => (
+            <span className="pill gray block-pill" key={b.id}>
+              {tr("Номер {n}", { n: b.roomNumber })} · {fmtDate(b.startDate)} – {fmtDate(b.endDate)} · {b.reason}
+              <button type="button" className="x" onClick={() => removeBlock(b.id)} title={tr("Снять блокировку")}>×</button>
+            </span>
+          ))}
+        </div>
+      )}
+
       <h3>{tr("Свободные номера на даты")}</h3>
       <form className="panel row" onSubmit={findFree}>
         <input type="date" value={freeFrom} onChange={(e) => setFreeFrom(e.target.value)} required />
@@ -159,6 +226,7 @@ export default function Rooms({ role }) {
           let state = "free";
           let label = tr("Свободен");
           if (!r.isActive) { state = "off"; label = tr("Не активен"); }
+          else if (b && b.status === "Blocked") { state = "off"; label = st("Blocked"); }
           else if (b && b.status === "Occupied") { state = "busy"; label = st("Occupied"); }
           else if (b && b.status === "Reserved") { state = "res"; label = st("Reserved"); }
           else if (r.needsCleaning) { state = "clean"; label = tr("Нужна уборка"); }

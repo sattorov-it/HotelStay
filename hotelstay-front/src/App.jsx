@@ -8,6 +8,8 @@ import Cleaning from "./pages/Cleaning.jsx";
 import Services from "./pages/Services.jsx";
 import Reports from "./pages/Reports.jsx";
 import GuestRooms from "./pages/GuestRooms.jsx";
+import Catalog from "./pages/Catalog.jsx";
+import Maintenance from "./pages/Maintenance.jsx";
 import { useLang, LangSwitch } from "./i18n.jsx";
 
 // с какой страницы начинать после входа
@@ -22,13 +24,20 @@ export default function App() {
   const [loggedIn, setLoggedIn] = useState(!!getToken());
   const role = getRole();
   const [page, setPage] = useState(startPage(role));
+  const [showCatalog, setShowCatalog] = useState(false);
   function logout() {
     setToken(null);
     setLoggedIn(false);
   }
 
   if (!loggedIn) {
-    return <Login onLogin={() => { setPage(startPage(getRole())); setLoggedIn(true); }} />;
+    if (showCatalog) return <Catalog onLogin={() => setShowCatalog(false)} />;
+    return (
+      <Login
+        onLogin={() => { setPage(startPage(getRole())); setLoggedIn(true); }}
+        onCatalog={() => setShowCatalog(true)}
+      />
+    );
   }
 
   // пункты меню зависят от роли
@@ -37,9 +46,10 @@ export default function App() {
     ["guests", tr("Гости")],
     ["reservations", tr("Брони")],
     ["services", tr("Услуги")],
+    ["maintenance", tr("Заявки")],
     ["reports", tr("Отчёты")],
   ];
-  if (role === "Housekeeper") items = [["cleaning", tr("Уборка")]];
+  if (role === "Housekeeper") items = [["cleaning", tr("Уборка")], ["maintenance", tr("Заявки")]];
   if (role === "Guest") items = [["guest", tr("Номера")]];
 
   return (
@@ -70,6 +80,7 @@ export default function App() {
         {page === "guests" && <Guests role={role} />}
         {page === "reservations" && <Reservations role={role} />}
         {page === "cleaning" && <Cleaning />}
+        {page === "maintenance" && <Maintenance />}
         {page === "guest" && <GuestRooms />}
         {page === "services" && <Services role={role} />}
         {page === "reports" && <Reports role={role} />}

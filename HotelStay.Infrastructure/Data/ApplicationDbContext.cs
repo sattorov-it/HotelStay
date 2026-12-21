@@ -14,6 +14,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<ReservationService> ReservationServices { get; set; }
     public DbSet<Payment> Payments { get; set; }
     public DbSet<StatusHistory> StatusHistory { get; set; }
+    public DbSet<Review> Reviews { get; set; }
+    public DbSet<CleaningLog> CleaningLogs { get; set; }
+    public DbSet<MaintenanceRequest> MaintenanceRequests { get; set; }
+    public DbSet<RoomBlock> RoomBlocks { get; set; }
+    public DbSet<AuditLog> AuditLogs { get; set; }
+    public DbSet<Notification> Notifications { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -28,11 +34,21 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         modelBuilder.Entity<ReservationService>().ToTable("reservationservices");
         modelBuilder.Entity<Payment>().ToTable("payments");
         modelBuilder.Entity<StatusHistory>().ToTable("statushistory");
+        modelBuilder.Entity<Review>().ToTable("reviews");
+        modelBuilder.Entity<CleaningLog>().ToTable("cleaninglogs");
+        modelBuilder.Entity<MaintenanceRequest>().ToTable("maintenancerequests");
+        modelBuilder.Entity<RoomBlock>().ToTable("roomblocks");
+        modelBuilder.Entity<AuditLog>().ToTable("auditlogs");
+        modelBuilder.Entity<Notification>().ToTable("notifications");
 
         // ── уникальность ──
         modelBuilder.Entity<RoomType>().HasIndex(x => x.Name).IsUnique();
         modelBuilder.Entity<Room>().HasIndex(x => x.RoomNumber).IsUnique();
         modelBuilder.Entity<Guest>().HasIndex(x => x.Phone).IsUnique();
+        modelBuilder.Entity<Review>().HasIndex(x => x.ReservationId).IsUnique();
+        modelBuilder.Entity<RoomBlock>().HasIndex(x => new { x.RoomId, x.StartDate, x.EndDate });
+        modelBuilder.Entity<Notification>().HasIndex(x => new { x.GuestId, x.IsRead });
+        modelBuilder.Entity<AuditLog>().HasIndex(x => x.CreatedAt);
 
         // ── индексы для поиска и проверки пересечений ──
         modelBuilder.Entity<Reservation>().HasIndex(x => new { x.RoomId, x.CheckInDate, x.CheckOutDate });
@@ -73,6 +89,34 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         modelBuilder.Entity<StatusHistory>()
             .HasOne(h => h.Reservation).WithMany(r => r.History)
             .HasForeignKey(h => h.ReservationId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Review>()
+            .HasOne(r => r.Reservation).WithMany()
+            .HasForeignKey(r => r.ReservationId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Review>()
+            .HasOne(r => r.Guest).WithMany()
+            .HasForeignKey(r => r.GuestId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Review>()
+            .HasOne(r => r.Room).WithMany()
+            .HasForeignKey(r => r.RoomId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<CleaningLog>()
+            .HasOne(l => l.Room).WithMany()
+            .HasForeignKey(l => l.RoomId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<MaintenanceRequest>()
+            .HasOne(m => m.Room).WithMany()
+            .HasForeignKey(m => m.RoomId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RoomBlock>()
+            .HasOne(b => b.Room).WithMany()
+            .HasForeignKey(b => b.RoomId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Notification>()
+            .HasOne(n => n.Guest).WithMany()
+            .HasForeignKey(n => n.GuestId).OnDelete(DeleteBehavior.Restrict);
 
         // ── начальные типы номеров ──
         var seedDate = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
