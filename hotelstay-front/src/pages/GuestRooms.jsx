@@ -47,12 +47,12 @@ export default function GuestRooms() {
   }
 
   async function pay(id, method) {
-    const amount = window.prompt(tr("Сумма оплаты"), invoices[id] ? invoices[id].debt : "");
-    if (!amount) return;
+    // платим ровно весь долг
+    if (!invoices[id]) return;
     setMessage("");
     setInfo("");
     const res = await request("POST", "/v1/my/reservations/" + id + "/payments", {
-      amount: Number(amount),
+      amount: Number(invoices[id].debt),
       method,
     });
     if (res.ok) {

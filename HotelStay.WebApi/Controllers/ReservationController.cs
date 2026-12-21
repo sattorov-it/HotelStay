@@ -160,7 +160,14 @@ public class ReservationController(IReservationService reservationService) : Bas
     [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> MarkNoShow(int id) => ToResult(await service.MarkNoShowAsync(id));
 
-    // Оплату вносит только сам гость (api/v1/my/reservations/{id}/payments), Admin и Manager видят оплату и долг.
+    /// <summary>Внесение оплаты (Confirmed и CheckedIn). Сумма строго равна долгу, способ Cash или Card.</summary>
+    [HttpPost("{id:int}/payments")]
+    [Authorize(Roles = Roles.Staff)]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AddPayment(int id, [FromBody] AddPaymentDto request) => ToResult(await service.AddPaymentAsync(id, request));
+
+    // Гость платит сам через api/v1/my/reservations/{id}/payments (та же проверка: сумма равна долгу).
 
     /// <summary>Оплаты по бронированию.</summary>
     [HttpGet("{id:int}/payments")]
