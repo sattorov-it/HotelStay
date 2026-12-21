@@ -20,6 +20,7 @@ public class ReservationBookingService(
     IRoomRepository roomRepository,
     IGuestRepository guestRepository,
     IServiceRepository serviceRepository,
+    IExtraRepository extraRepository,
     ICurrentUserService currentUser,
     IEmailSender emailSender,
     IMemoryCache memoryCache,
@@ -29,6 +30,7 @@ public class ReservationBookingService(
     private readonly IRoomRepository rooms = roomRepository;
     private readonly IGuestRepository guests = guestRepository;
     private readonly IServiceRepository services = serviceRepository;
+    private readonly IExtraRepository extras = extraRepository;
     private readonly IMemoryCache cache = memoryCache;
 
     // ───────────────────────── создание и чтение ─────────────────────────
@@ -58,6 +60,9 @@ public class ReservationBookingService(
         {
             await reservations.LockRoomAsync(room.Id);
 
+            if (await extras.IsRoomBlockedAsync(room.Id, checkIn, checkOut))
+                return Fail(HttpStatusCode.Conflict, "Room is blocked for the selected dates.");
+
             if (await reservations.HasOverlapAsync(room.Id, checkIn, checkOut, null))
                 return Fail(HttpStatusCode.Conflict, "Room is already booked for the selected dates.");
 
@@ -75,6 +80,9 @@ public class ReservationBookingService(
             };
             AddHistory(reservation, ReservationStatus.Pending);
             await reservations.AddAsync(reservation);
+
+            await extras.AddNotificationAsync(reservation.GuestId, "ReservationCreated", reservation.Id);
+            await extras.AddAuditAsync(currentUser.UserName, "ReservationCreated", reservation.Id, null);
 
             return new ApiResponse<string>(HttpStatusCode.OK, "Reservation created.", reservation.Id.ToString());
         });
@@ -202,6 +210,9 @@ public class ReservationBookingService(
             AddHistory(r, newStatus);
             await reservations.SaveChangesAsync();
 
+            await extras.AddNotificationAsync(r.GuestId, newStatus, r.Id);
+            await extras.AddAuditAsync(currentUser.UserName, "ReservationStatus", r.Id, newStatus);
+
             if (newStatus == ReservationStatus.Confirmed && !string.IsNullOrWhiteSpace(r.Guest.Email))
             {
                 mailTo = r.Guest.Email;
@@ -242,6 +253,9 @@ public class ReservationBookingService(
             r.Status = ReservationStatus.NoShow;
             AddHistory(r, ReservationStatus.NoShow);
             await reservations.SaveChangesAsync();
+
+            await extras.AddNotificationAsync(r.GuestId, ReservationStatus.NoShow, r.Id);
+            await extras.AddAuditAsync(currentUser.UserName, "ReservationStatus", r.Id, ReservationStatus.NoShow);
 
             return new ApiResponse<string>(HttpStatusCode.OK, "Reservation marked as NoShow.");
         });
@@ -301,6 +315,9 @@ public class ReservationBookingService(
                     return Fail(HttpStatusCode.BadRequest, $"Dates cannot be changed for a {r.Status} reservation.");
             }
 
+            if (await extras.IsRoomBlockedAsync(r.RoomId, newIn, newOut))
+                return Fail(HttpStatusCode.Conflict, "Room is blocked for the selected dates.");
+
             if (await reservations.HasOverlapAsync(r.RoomId, newIn, newOut, r.Id))
                 return Fail(HttpStatusCode.Conflict, "Room is already booked for the selected dates.");
 
@@ -342,6 +359,9 @@ public class ReservationBookingService(
             if (newRoom.RoomType.Capacity < r.GuestsCount)
                 return Fail(HttpStatusCode.BadRequest, $"New room holds {newRoom.RoomType.Capacity} guests, reservation has {r.GuestsCount}.");
 
+            if (await extras.IsRoomBlockedAsync(newRoom.Id, r.CheckInDate, r.CheckOutDate))
+                return Fail(HttpStatusCode.Conflict, "New room is blocked for these dates.");
+
             if (await reservations.HasOverlapAsync(newRoom.Id, r.CheckInDate, r.CheckOutDate, r.Id))
                 return Fail(HttpStatusCode.Conflict, "New room is already booked for these dates.");
 
@@ -354,6 +374,9 @@ public class ReservationBookingService(
             r.NightPrice = nightPrice;
             r.TotalAmount = newTotal;
             await reservations.SaveChangesAsync();
+
+            await extras.AddNotificationAsync(r.GuestId, "RoomChanged", r.Id);
+            await extras.AddAuditAsync(currentUser.UserName, "RoomChanged", r.Id, newRoom.RoomNumber);
 
             return new ApiResponse<string>(HttpStatusCode.OK, "Room changed.");
         });
@@ -562,6 +585,9 @@ public class ReservationBookingService(
 
             r.Payments.Add(new Payment { Amount = amount, Method = method });
             await reservations.SaveChangesAsync();
+
+            await extras.AddNotificationAsync(r.GuestId, "PaymentAccepted", r.Id);
+            await extras.AddAuditAsync(currentUser.UserName, "PaymentAdded", r.Id, $"{amount} {method}");
 
             return new ApiResponse<string>(HttpStatusCode.OK, "Payment accepted.");
         });

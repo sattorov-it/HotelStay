@@ -2,7 +2,7 @@ import { useState } from "react";
 import { request, setToken } from "../api";
 import { useLang, LangSwitch } from "../i18n.jsx";
 
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, onCatalog }) {
   const { tr } = useLang();
   // login (вход) или register (регистрация гостя)
   const [mode, setMode] = useState("login");
@@ -112,6 +112,8 @@ export default function Login({ onLogin }) {
         {mode === "login" && (
           <>
             <a href="#" onClick={(e) => { e.preventDefault(); goTo("register"); }}>{tr("Нет аккаунта? Зарегистрироваться как гость")}</a>
+            <br />
+            <a href="#" onClick={(e) => { e.preventDefault(); onCatalog(); }}>{tr("Посмотреть номера и цены без входа")}</a>
           </>
         )}
         {mode !== "login" && (

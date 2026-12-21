@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { request } from "../api";
 import Stepper from "../Stepper.jsx";
 import Select from "../Select.jsx";
-import { useLang, fmtDate, isoDate } from "../i18n.jsx";
+import { useLang, fmtDate, fmtDateTime, isoDate } from "../i18n.jsx";
 
 function addDays(days) {
   const d = new Date();
@@ -11,6 +11,38 @@ function addDays(days) {
 }
 
 const toneByStatus = { Pending: "gray", Confirmed: "info", CheckedIn: "ok", CheckedOut: "gray", Cancelled: "bad", NoShow: "warn" };
+
+// Текст уведомления по его коду
+const noteTexts = {
+  ReservationCreated: "Бронь №{id} создана.",
+  Confirmed: "Бронь №{id} подтверждена.",
+  CheckedIn: "Вы заселены (бронь №{id}).",
+  CheckedOut: "Выезд оформлен (бронь №{id}). Оставьте отзыв!",
+  Cancelled: "Бронь №{id} отменена.",
+  NoShow: "По брони №{id} отмечена неявка.",
+  PaymentAccepted: "Оплата по брони №{id} принята.",
+  RoomChanged: "Вас переселили в другой номер (бронь №{id}).",
+  CheckInReminder: "Напоминание: завтра заезд (бронь №{id}).",
+};
+
+// Форма отзыва: звёзды 1-5 и комментарий
+function ReviewForm({ onSend }) {
+  const { tr } = useLang();
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+
+  return (
+    <div className="review-form">
+      <div className="stars">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button type="button" key={n} className={"star" + (n <= rating ? " on" : "")} onClick={() => setRating(n)}>★</button>
+        ))}
+      </div>
+      <input placeholder={tr("Комментарий (необязательно)")} value={comment} onChange={(e) => setComment(e.target.value)} />
+      <button className="main" onClick={() => onSend(rating, comment)}>{tr("Отправить отзыв")}</button>
+    </div>
+  );
+}
 
 export default function GuestRooms() {
   const { tr, st } = useLang();
@@ -28,6 +60,8 @@ export default function GuestRooms() {
   const [targetId, setTargetId] = useState(""); // в какую заселённую бронь заказываем
   const [info, setInfo] = useState("");
   const [invoices, setInvoices] = useState({}); // reservationId -> счёт (оплачено и долг)
+  const [notes, setNotes] = useState([]);
+  const [reviews, setReviews] = useState({}); // reservationId -> мой отзыв
 
   async function loadMine() {
     const res = await request("GET", "/v1/my/reservations");
@@ -43,6 +77,33 @@ export default function GuestRooms() {
         }
       }
       setInvoices(map);
+    }
+
+    const n = await request("GET", "/v1/my/notifications");
+    if (n.ok) setNotes(n.data);
+
+    const rv = await request("GET", "/v1/my/reviews");
+    if (rv.ok) {
+      const byReservation = {};
+      for (const x of rv.data) byReservation[x.reservationId] = x;
+      setReviews(byReservation);
+    }
+  }
+
+  async function readNotes() {
+    const res = await request("PUT", "/v1/my/notifications/read");
+    if (res.ok) setNotes(notes.map((x) => ({ ...x, isRead: true })));
+  }
+
+  async function sendReview(id, rating, comment) {
+    setMessage("");
+    setInfo("");
+    const res = await request("POST", "/v1/my/reservations/" + id + "/review", { rating, comment });
+    if (res.ok) {
+      setInfo(tr("Спасибо за отзыв!"));
+      loadMine();
+    } else {
+      setMessage(res.message);
     }
   }
 
@@ -159,6 +220,21 @@ export default function GuestRooms() {
       {message && <p className="message">{message}</p>}
       {info && <p className="success">{info}</p>}
 
+      <h3>
+        {tr("Уведомления")}
+        {notes.some((x) => !x.isRead) && <span className="pill bad badge">{notes.filter((x) => !x.isRead).length}</span>}
+      </h3>
+      {notes.length === 0 && <p className="empty">{tr("Уведомлений пока нет.")}</p>}
+      <div className="notes">
+        {notes.slice(0, 5).map((x) => (
+          <div className={"note" + (x.isRead ? "" : " new")} key={x.id}>
+            <span>{tr(noteTexts[x.type] || x.type, { id: x.reservationId })}</span>
+            <small>{fmtDateTime(x.createdAt)}</small>
+          </div>
+        ))}
+      </div>
+      {notes.some((x) => !x.isRead) && <button onClick={readNotes}>{tr("Отметить прочитанными")}</button>}
+
       <h3>{tr("Мои брони")}</h3>
       {myReservations.length === 0 && <p className="empty">{tr("У вас пока нет броней.")}</p>}
       <div className="cards">
@@ -192,6 +268,12 @@ export default function GuestRooms() {
                     <span className="pill ok">{tr("Оплачено")}</span>
                   )}
                 </div>
+              )}
+              {r.status === "CheckedOut" && reviews[r.id] && (
+                <span className="pill ok">{tr("Ваша оценка")}: {"★".repeat(reviews[r.id].rating)}</span>
+              )}
+              {r.status === "CheckedOut" && !reviews[r.id] && (
+                <ReviewForm onSend={(rating, comment) => sendReview(r.id, rating, comment)} />
               )}
               {(r.status === "Pending" || r.status === "Confirmed") && (
                 <span className="hint">{tr("Услуги можно заказать после заселения.")}</span>

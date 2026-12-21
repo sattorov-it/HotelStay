@@ -13,10 +13,13 @@ namespace Application.Services;
 public class RoomService(
     IRoomRepository roomRepository,
     IReservationRepository reservationRepository,
+    IExtraRepository extraRepository,
+    ICurrentUserService currentUser,
     IMemoryCache memoryCache) : IRoomService
 {
     private readonly IRoomRepository rooms = roomRepository;
     private readonly IReservationRepository reservations = reservationRepository;
+    private readonly IExtraRepository extras = extraRepository;
     private readonly IMemoryCache cache = memoryCache;
 
     public async Task<ApiResponse<List<RoomDto>>> GetAllAsync()
@@ -111,6 +114,11 @@ public class RoomService(
             return new ApiResponse<List<RoomDto>>(HttpStatusCode.BadRequest, "GuestsCount must be at least 1.");
 
         var list = await rooms.GetAvailableAsync(checkIn, checkOut, guestsCount);
+
+        // заблокированные номера не показываем
+        var blockedIds = await extras.GetBlockedRoomIdsAsync(checkIn, checkOut);
+        list = list.Where(r => !blockedIds.Contains(r.Id)).ToList();
+
         return new ApiResponse<List<RoomDto>>(HttpStatusCode.OK, "Available rooms.", list.Select(RoomMapper.ToDto).ToList());
     }
 
@@ -162,6 +170,7 @@ public class RoomService(
         date = date.Date;
         var allRooms = await rooms.GetAllAsync();
         var covering = await reservations.GetCoveringAsync(date);
+        var blockedIds = await extras.GetBlockedRoomIdsAsync(date, date.AddDays(1));
 
         var result = allRooms.Select(room =>
         {
@@ -177,6 +186,12 @@ public class RoomService(
             if (!room.IsActive)
             {
                 dto.Status = RoomStatus.Disabled;
+                return dto;
+            }
+
+            if (blockedIds.Contains(room.Id))
+            {
+                dto.Status = RoomStatus.Blocked;
                 return dto;
             }
 
@@ -224,11 +239,15 @@ public class RoomService(
             return new ApiResponse<string>(HttpStatusCode.BadRequest,
                 "Capacity cannot be reduced: there are active reservations with more guests.");
 
+        var oldPrice = type.BasePrice;
         type.Name = name;
         type.Description = request.Description;
         type.BasePrice = request.BasePrice;
         type.Capacity = request.Capacity;
         await rooms.SaveChangesAsync();
+
+        if (oldPrice != request.BasePrice)
+            await extras.AddAuditAsync(currentUser.UserName, "RoomTypePrice", id, $"{oldPrice} -> {request.BasePrice}");
 
         cache.Remove(CacheKeys.RoomTypes);
         foreach (var roomId in await rooms.GetRoomIdsByTypeAsync(id))
@@ -243,8 +262,16 @@ public class RoomService(
         if (room == null)
             return new ApiResponse<string>(HttpStatusCode.NotFound, $"Room with id {id} not found.");
 
+        var wasDirty = room.NeedsCleaning;
         room.NeedsCleaning = request.NeedsCleaning;
         await rooms.SaveChangesAsync();
+
+        // номер убран: записываем в журнал уборки, кто и когда
+        if (wasDirty && !request.NeedsCleaning)
+        {
+            await extras.AddCleaningLogAsync(id, currentUser.UserName);
+            await extras.AddAuditAsync(currentUser.UserName, "RoomCleaned", id, null);
+        }
 
         cache.Remove(CacheKeys.Room(id));
         return new ApiResponse<string>(HttpStatusCode.OK, "Cleaning status updated.");

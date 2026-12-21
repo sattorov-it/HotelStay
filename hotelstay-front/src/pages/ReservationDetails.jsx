@@ -17,6 +17,7 @@ export default function ReservationDetails({ id, rooms, onChanged, onClose }) {
   const [newIn, setNewIn] = useState("");
   const [newOut, setNewOut] = useState("");
   const [newRoomId, setNewRoomId] = useState("");
+  const [freeRooms, setFreeRooms] = useState([]); // номера, свободные на даты этой брони
 
   async function load() {
     const res = await request("GET", "/v1/reservations/" + id);
@@ -38,6 +39,14 @@ export default function ReservationDetails({ id, rooms, onChanged, onClose }) {
 
     const hist = await request("GET", "/v1/reservations/" + id + "/history");
     if (hist.ok) setHistory(hist.data);
+
+    // номера, в которые можно переселить: свободные на те же даты и подходящие по вместимости
+    const free = await request(
+      "GET",
+      "/v1/rooms/available?checkIn=" + res.data.checkInDate.slice(0, 10) +
+        "&checkOut=" + res.data.checkOutDate.slice(0, 10) + "&guestsCount=" + res.data.guestsCount
+    );
+    setFreeRooms(free.ok ? free.data.filter((x) => x.id !== res.data.roomId) : []);
   }
 
   async function loadServices() {
@@ -81,6 +90,15 @@ export default function ReservationDetails({ id, rooms, onChanged, onClose }) {
 
   const canEditDates = r.status === "Pending" || r.status === "Confirmed" || r.status === "CheckedIn";
   const canChangeRoom = r.status === "Pending" || r.status === "Confirmed";
+
+  // сколько будет стоить проживание после переселения
+  let changePreview = "";
+  const chosen = freeRooms.find((x) => String(x.id) === String(newRoomId));
+  if (chosen) {
+    const nights = Math.round((new Date(r.checkOutDate.slice(0, 10)) - new Date(r.checkInDate.slice(0, 10))) / 86400000);
+    const newTotal = r.totalAmount - nights * r.nightPrice + nights * chosen.basePrice;
+    changePreview = tr("Сумма брони изменится: было {old}, станет {new}.", { old: r.totalAmount, new: newTotal });
+  }
 
   return (
     <div className="panel">
@@ -173,14 +191,16 @@ export default function ReservationDetails({ id, rooms, onChanged, onClose }) {
           >
             <Select value={newRoomId} onChange={(e) => setNewRoomId(e.target.value)} required>
               <option value="">{tr("Выберите номер")}</option>
-              {rooms.map((room) => (
+              {freeRooms.map((room) => (
                 <option key={room.id} value={room.id}>
-                  {tr("Номер {n}", { n: room.roomNumber })}
+                  {tr("Номер {n}", { n: room.roomNumber })} · {room.roomTypeName} · {room.basePrice} {tr("за ночь")}
                 </option>
               ))}
             </Select>
-            <button type="submit">{tr("Переселить")}</button>
+            <button type="submit" disabled={!newRoomId}>{tr("Переселить")}</button>
           </form>
+          {freeRooms.length === 0 && <p className="hint">{tr("Нет свободных номеров на эти даты.")}</p>}
+          {changePreview && <p className="hint">{changePreview}</p>}
         </>
       )}
 

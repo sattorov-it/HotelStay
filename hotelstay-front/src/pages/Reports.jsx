@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { request } from "../api";
-import { useLang, fmtDate, isoDate } from "../i18n.jsx";
+import { useLang, fmtDate, fmtDateTime, isoDate } from "../i18n.jsx";
 import LineChart from "../LineChart.jsx";
 import Select from "../Select.jsx";
 
@@ -13,6 +13,24 @@ function shiftDate(base, days) {
 
 function today() {
   return isoDate();
+}
+
+// Понятный текст действия из журнала
+function auditText(a, tr, st) {
+  const id = a.objectId;
+  switch (a.action) {
+    case "ReservationCreated": return tr("Создана бронь №{id}", { id });
+    case "ReservationStatus": return tr("Бронь №{id}: статус «{status}»", { id, status: st(a.details) });
+    case "PaymentAdded": return tr("Бронь №{id}: принята оплата {sum}", { id, sum: a.details });
+    case "RoomChanged": return tr("Бронь №{id}: переселение в номер {room}", { id, room: a.details });
+    case "RoomTypePrice": return tr("Тип номера №{id}: цена {sum}", { id, sum: a.details });
+    case "ServicePrice": return tr("Услуга №{id}: цена {sum}", { id, sum: a.details });
+    case "RoomBlockCreated": return tr("Заблокирован номер (id {id}): {period}", { id, period: a.details });
+    case "RoomBlockDeleted": return tr("Снята блокировка номера (id {id})", { id });
+    case "RoomCleaned": return tr("Номер (id {id}) убран", { id });
+    case "MaintenanceStatus": return tr("Заявка №{id}: статус «{status}»", { id, status: st(a.details) });
+    default: return a.action;
+  }
 }
 
 export default function Reports({ role }) {
@@ -34,6 +52,9 @@ export default function Reports({ role }) {
   const [periodPopular, setPeriodPopular] = useState([]);
   const [typeRevenue, setTypeRevenue] = useState([]);
   const [current, setCurrent] = useState([]);
+  const [reviews, setReviews] = useState(null);
+  const [cleanLog, setCleanLog] = useState([]);
+  const [audit, setAudit] = useState([]);
 
   const [phone, setPhone] = useState("");
   const [newRole, setNewRole] = useState("Manager");
@@ -93,6 +114,15 @@ export default function Reports({ role }) {
 
     const cur = await request("GET", "/v1/reservations/current");
     if (cur.ok) setCurrent(cur.data);
+
+    const rev = await request("GET", "/v1/reviews/summary");
+    if (rev.ok) setReviews(rev.data);
+
+    const clean = await request("GET", "/v1/housekeeping/cleaning-log");
+    if (clean.ok) setCleanLog(clean.data);
+
+    const log = await request("GET", "/v1/audit");
+    if (log.ok) setAudit(log.data);
   }
 
   useEffect(() => {
@@ -300,6 +330,70 @@ export default function Reports({ role }) {
                 <b>{tr("Номер {n}", { n: r.roomNumber })}: {r.guestName}</b>
                 <small>{fmtDate(r.checkInDate)} – {fmtDate(r.checkOutDate)}</small>
               </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="dash-card">
+        <div className="dash-title">
+          <b>{tr("Отзывы гостей")}</b>
+          <span>{reviews ? tr("Отзывов: {count}", { count: reviews.reviewsCount }) : ""}</span>
+        </div>
+        {(!reviews || reviews.reviewsCount === 0) && <p className="empty">{tr("Отзывов пока нет.")}</p>}
+        {reviews && reviews.reviewsCount > 0 && (
+          <>
+            <div className="rating-big">
+              <b>{reviews.averageRating}</b>
+              <span className="stars-line">{"★".repeat(Math.round(reviews.averageRating))}{"☆".repeat(5 - Math.round(reviews.averageRating))}</span>
+              <small>{tr("средняя оценка отеля")}</small>
+            </div>
+            {reviews.rooms.map((x) => (
+              <div className="bar-row" key={x.roomId}>
+                <span className="bar-name">{tr("Номер {n}", { n: x.roomNumber })}</span>
+                <div className="bar"><i style={{ width: (x.averageRating / 5) * 100 + "%" }} /></div>
+                <span className="bar-num">{x.averageRating} ★ ({x.reviewsCount})</span>
+              </div>
+            ))}
+            <h4 className="sub-title">{tr("Последние отзывы")}</h4>
+            {reviews.latest.map((x) => (
+              <div className="review-row" key={x.id}>
+                <b>{"★".repeat(x.rating)} {x.guestName}</b>
+                <small>{tr("Номер {n}", { n: x.roomNumber })} · {fmtDateTime(x.createdAt)}</small>
+                {x.comment && <span>{x.comment}</span>}
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+
+      <div className="dash-card">
+        <div className="dash-title">
+          <b>{tr("Журнал уборки")}</b>
+        </div>
+        {cleanLog.length === 0 && <p className="empty">{tr("Пока никто не убирал номера.")}</p>}
+        <div className="log-list">
+          {cleanLog.slice(0, 8).map((l) => (
+            <div className="log-row" key={l.id}>
+              <b>{tr("Номер {n}", { n: l.roomNumber })}</b>
+              <span>{l.cleanedBy}</span>
+              <small>{fmtDateTime(l.cleanedAt)}</small>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="dash-card">
+        <div className="dash-title">
+          <b>{tr("Журнал действий")}</b>
+        </div>
+        {audit.length === 0 && <p className="empty">{tr("Действий пока нет.")}</p>}
+        <div className="log-list">
+          {audit.slice(0, 15).map((a) => (
+            <div className="log-row" key={a.id}>
+              <b>{a.userName}</b>
+              <span>{auditText(a, tr, st)}</span>
+              <small>{fmtDateTime(a.createdAt)}</small>
             </div>
           ))}
         </div>
